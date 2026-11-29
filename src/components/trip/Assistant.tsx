@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { DayId, LatLng } from "@/data/trip";
 import type { Guidance } from "@/lib/trip/engine";
 import { distanceM, fmtDay, fmtTime, zoneAbbr } from "@/lib/trip/geo";
-import { applyEdits, getStops, retrySync, undoEdits, type Edit } from "@/lib/trip/store";
+import { applyEdits, getLastFill, getStops, retrySync, undoEdits, type Edit } from "@/lib/trip/store";
 import { Icon } from "./primitives";
 
 /**
@@ -16,7 +16,7 @@ import { Icon } from "./primitives";
 type Msg = { id: string; role: "user" | "assistant"; text: string; auto?: boolean; edits?: number; undone?: boolean; error?: boolean };
 
 const K = { pass: "trip-wa-2026:pass", chat: "trip-wa-2026:chat", live: "trip-wa-2026:live", cost: "trip-wa-2026:cost" };
-const CHIPS = ["How is the road ahead?", "Where should we take a break?", "Where should we eat next?", "Cheap, reliable hotel for tonight", "Anything worth seeing nearby?"];
+const CHIPS = ["How is the road ahead?", "Where should we take a break?", "Where should we eat next?", "Cheap, reliable hotel for tonight", "Where should we get gas?", "Anything worth seeing nearby?"];
 const BRIEF_EVERY_MS = 30 * 60000;
 const BRIEF_MIN_MOVE_M = 32000; // ~20 mi
 const BRIEF_MAX_WAIT_MS = 75 * 60000;
@@ -52,6 +52,7 @@ function buildContext(now: number, pos: LatLng | null, day: DayId, g: Guidance) 
       kind: s.kind,
       title: s.title,
       place: s.place.name,
+      placeId: s.place.id,
       lat: s.place.pos[0],
       lng: s.place.pos[1],
       when: `${fmtDay(start)} ${fmtTime(start)} to ${fmtTime(end)} ${zoneAbbr(start)}${retimed}`,
@@ -66,6 +67,7 @@ function buildContext(now: number, pos: LatLng | null, day: DayId, g: Guidance) 
     day,
     guidance: `[${g.pill}] ${g.headline}. ${g.detail}${changes ? ` Schedule adjustments: ${changes}.` : ""}`,
     nextId: g.nav?.id ?? g.target?.id ?? null,
+    lastFill: getLastFill(),
     itinerary,
   };
 }
@@ -332,7 +334,7 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
                 {m.edits ? (
                   <p className="mt-2 flex items-center gap-2 border-t border-(--t-border) pt-2 text-[12px] text-(--t-muted)">
                     <Icon name="check" size={14} className="text-(--t-pos)" />
-                    {m.undone ? "Change undone" : "Itinerary updated"}
+                    {m.undone ? "Change undone" : "Saved to the trip"}
                     {!m.undone && m.id === lastEditMsgId ? (
                       <button type="button" onClick={() => undo(m)} className="ml-auto inline-flex min-h-9 items-center gap-1 rounded-full border border-(--t-border-strong) px-3 text-(--t-ink)">
                         <Icon name="undo" size={14} /> Undo

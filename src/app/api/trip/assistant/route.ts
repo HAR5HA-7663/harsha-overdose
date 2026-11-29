@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DAYS, type DayId, type LatLng, type StopKind } from "@/data/trip";
 import { ASSISTANT_SYSTEM, BRIEFING_REQUEST } from "@/lib/trip/assistant-prompt";
 import { passOk } from "@/lib/trip/auth";
-import { conditionsAt, detour, findPlaces, PLACE_KINDS, routeOutlook } from "@/lib/trip/live";
+import { conditionsAt, detour, findPlaces, fuelPlan, PLACE_KINDS, routeOutlook } from "@/lib/trip/live";
 import type { Edit } from "@/lib/trip/store";
 
 export const maxDuration = 300;
@@ -14,12 +14,12 @@ const PRICE = { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, webSearch: 
 const MAX_TURNS = 10;
 const TIME_BUDGET_MS = 240000;
 
-type CtxStop = { id: string; day: DayId; kind: StopKind; title: string; place: string; lat: number; lng: number; when: string; status: string };
+type CtxStop = { id: string; day: DayId; kind: StopKind; title: string; place: string; placeId?: string; lat: number; lng: number; when: string; status: string };
 type Body = {
   kind: "chat" | "briefing";
   text?: string;
   transcript?: { role: "user" | "assistant"; text: string }[];
-  ctx: { now: string; nowMs: number; pos: LatLng | null; day: DayId; guidance: string; nextId: string | null; itinerary: CtxStop[] };
+  ctx: { now: string; nowMs: number; pos: LatLng | null; day: DayId; guidance: string; nextId: string | null; itinerary: CtxStop[]; lastFill?: { pos: LatLng; at: number } | null };
 };
 
 type Tool = Anthropic.Beta.BetaToolUnion;
@@ -115,6 +115,17 @@ const TOOLS: Tool[] = [
       additionalProperties: false,
     },
   },
+  {
+    name: "fuel_plan",
+    description:
+      "Fuel status and where to fill: estimated miles since the last fill-up, range left (the car does about 400 mi on a full tank, planned at 85% in winter), range left on arrival at each upcoming planned stop, the latest stop they can reach with a quarter tank in reserve, and AAA average gas prices for each state on the route. Call it for any question about gas, and in briefings when the tank may be under half.",
+    input_schema: { type: "object", properties: { miles_since_fill: { type: "number", description: "Only if they told you the trip meter or miles since filling. Otherwise leave out." } }, additionalProperties: false },
+  },
+  {
+    name: "log_fillup",
+    description: "Record that they just filled the tank, so later fuel estimates start from here. Use when they say they filled up. Defaults to their current position.",
+    input_schema: { type: "object", properties: { lat: num, lng: num }, additionalProperties: false },
+  },
   { type: "web_search_20260209", name: "web_search", max_uses: 12 },
   { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6 },
 ];
@@ -128,6 +139,8 @@ const STATUS: Record<string, string> = {
   update_stop: "Updating the itinerary",
   remove_stop: "Updating the itinerary",
   set_hotel: "Putting the hotel on the itinerary",
+  fuel_plan: "Working out the fuel",
+  log_fillup: "Logging the fill-up",
   web_search: "Searching the web",
   web_fetch: "Reading a page",
 };
@@ -225,6 +238,15 @@ async function runTool(name: string, raw: unknown, body: Body): Promise<{ text: 
       if (morning) edits.push({ op: "update", id: morning.id, title: `Check out · ${place.name}`, place });
       return { text: `Set ${place.name} as the hotel for ${a.day}${a.booked === true ? " (booked)" : " (not booked yet)"}.`, edits };
     }
+    case "fuel_plan": {
+      const ahead = ctx.itinerary.filter((s) => s.kind !== "drive" && (s.status === "now" || s.status === "later")).map((s) => ({ id: s.id, title: s.title, place: s.place, pos: [s.lat, s.lng] as LatLng, baseId: s.placeId }));
+      return { text: await fuelPlan({ pos: ctx.pos, lastFill: ctx.lastFill?.pos ?? null, ahead, rangeMi: 400, milesSinceFill: isNum(a.miles_since_fill) && a.miles_since_fill >= 0 ? a.miles_since_fill : undefined }) };
+    }
+    case "log_fillup": {
+      const at: LatLng | null = okPos(a.lat, a.lng) ? [a.lat, a.lng as number] : here();
+      if (!at) return bad("No position known. Pass lat and lng of where they filled up.");
+      return { text: "Logged a full tank here. Fuel estimates now start from this point.", edits: [{ op: "fuel", id: `fuel-${Date.now().toString(36)}`, pos: at, at: ctx.nowMs }] };
+    }
     default:
       return bad(`Unknown tool ${name}.`);
   }
@@ -240,6 +262,7 @@ function contextBlock(body: Body): string {
     ctx.pos ? `GPS position: ${ctx.pos[0].toFixed(4)}, ${ctx.pos[1].toFixed(4)}` : "GPS position: not shared, go by the schedule",
     `Today is day ${ctx.day}. The page currently says: ${ctx.guidance}`,
     ctx.nextId ? `Next planned stop id: ${ctx.nextId}` : "",
+    ctx.lastFill ? `Last logged fill-up: ${new Date(ctx.lastFill.at).toISOString()} at ${ctx.lastFill.pos[0].toFixed(3)}, ${ctx.lastFill.pos[1].toFixed(3)}` : "No fill-up logged yet: the tank was full leaving home.",
     "Itinerary (id | day | kind | status | planned time | title | place):",
     ...rows,
     "</context>",

@@ -40,7 +40,10 @@ export type UpdateEdit = {
 
 export type RemoveEdit = { op: "remove"; id: string };
 
-export type Edit = AddEdit | UpdateEdit | RemoveEdit;
+/** A fill-up, logged so the fuel estimate knows where the tank was last full. */
+export type FuelEdit = { op: "fuel"; id: string; pos: LatLng; at: number };
+
+export type Edit = AddEdit | UpdateEdit | RemoveEdit | FuelEdit;
 
 const KEY = "trip-wa-2026:edits";
 const MIN = 60000;
@@ -70,6 +73,7 @@ function load(): Edit[] {
 function build(list: Edit[], version: number): Snapshot {
   let stops = STOPS.map((s) => ({ ...s }));
   for (const e of list) {
+    if (e.op === "fuel") continue;
     if (e.op === "remove") {
       stops = stops.filter((s) => s.id !== e.id);
     } else if (e.op === "update") {
@@ -138,6 +142,12 @@ export function getStops(): Stop[] {
 export function getPlaces(): Place[] {
   load();
   return snap.places;
+}
+
+/** Where and when the tank was last filled, or null if not since leaving home full. */
+export function getLastFill(): { pos: LatLng; at: number } | null {
+  const f = load().filter((e): e is FuelEdit => e.op === "fuel").at(-1);
+  return f ? { pos: f.pos, at: f.at } : null;
 }
 
 export function getEdits(): Edit[] {

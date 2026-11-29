@@ -34,6 +34,7 @@ function validEdit(e: unknown): e is Edit {
   const x = e as Record<string, unknown>;
   if (typeof x.id !== "string" || x.id.length > 60) return false;
   if (x.op === "remove" || x.op === "update") return JSON.stringify(x).length < 4000;
+  if (x.op === "fuel") return Array.isArray(x.pos) && x.pos.length === 2 && x.pos.every((n) => typeof n === "number" && Number.isFinite(n)) && typeof x.at === "number";
   if (x.op !== "add") return false;
   return typeof x.title === "string" && typeof x.afterId === "string" && Array.isArray(x.pos) && x.pos.length === 2 && x.pos.every((n) => typeof n === "number" && Number.isFinite(n)) && typeof x.minutes === "number" && JSON.stringify(x).length < 4000;
 }

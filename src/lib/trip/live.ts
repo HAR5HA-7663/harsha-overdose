@@ -1,5 +1,5 @@
 import routes from "@/data/trip-routes.json";
-import type { DayId, LatLng } from "@/data/trip";
+import { DAYS, type DayId, type LatLng } from "@/data/trip";
 import { distanceM } from "./geo";
 
 /**
@@ -225,4 +225,87 @@ export async function detour(from: LatLng, via: LatLng, to: LatLng): Promise<str
   } catch (e) {
     return `Could not route that detour (${(e as Error).message}). Estimate from distance instead and say it is an estimate.`;
   }
+}
+
+/* ---------- fuel ---------- */
+
+/** Rough position along the whole trip in road miles from home, from the nearest point on the planned route. */
+export function routeMile(pos: LatLng): { mile: number; offMi: number } {
+  let before = 0;
+  let best = { mile: 0, offMi: Infinity };
+  for (const d of DAYS) {
+    const line = DAY_LINE[d.id];
+    let total = 0;
+    const cum = [0];
+    for (let i = 1; i < line.length; i++) cum.push((total += distanceM(line[i - 1], line[i])));
+    line.forEach((p, i) => {
+      const off = distanceM(pos, p) / MI;
+      if (off < best.offMi) best = { mile: before + (total ? cum[i] / total : 0) * d.miles, offMi: off };
+    });
+    before += d.miles;
+  }
+  return best;
+}
+
+const STATE_OF: Record<string, string> = {
+  home: "Michigan", kzoo: "Michigan", chicago: "Illinois", dubuque: "Iowa", waterloo: "Iowa", siouxcity: "Iowa", siouxfalls: "South Dakota", cornpalace: "South Dakota", dignity: "South Dakota", badlands: "South Dakota", wall: "South Dakota", rushmore: "South Dakota", rapidcity: "South Dakota",
+  devils: "Wyoming", sheridan: "Wyoming", lbh: "Montana", billings: "Montana", bozeman: "Montana", butte: "Montana", missoula: "Montana", cda: "Idaho", spokane: "Washington", vantage: "Washington", ellensburg: "Washington", snofalls: "Washington", redmond: "Washington",
+};
+const ROUTE_STATES = ["Michigan", "Indiana", "Illinois", "Iowa", "South Dakota", "Wyoming", "Montana", "Idaho", "Washington"];
+
+let gasCache: { at: number; data: Promise<{ asOf: string; price: Record<string, number> } | null> } | null = null;
+
+/** AAA's daily state averages for regular. Not station prices: a guide to which side of a state line to fill on. */
+function stateGasPrices() {
+  if (gasCache && Date.now() - gasCache.at < 6 * 3600000) return gasCache.data;
+  const data = fetch("https://gasprices.aaa.com/state-gas-price-averages/", { headers: { "User-Agent": "Mozilla/5.0 (trip companion; personal page)" }, signal: AbortSignal.timeout(12000) })
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then((html) => {
+      const price: Record<string, number> = {};
+      for (const m of html.matchAll(/<tr[^>]*>\s*<td[^>]*>\s*<a[^>]*>\s*([A-Za-z .]+?)\s*<\/a>\s*<\/td>\s*<td[^>]*class="regular"[^>]*>\s*\$?([0-9.]+)/g)) price[m[1]] = Number(m[2]);
+      const asOf = html.match(/Price as of\s*([0-9/]+)/)?.[1] ?? "today";
+      return Object.keys(price).length ? { asOf, price } : null;
+    })
+    .catch(() => null);
+  gasCache = { at: Date.now(), data };
+  return data;
+}
+
+export type FuelStop = { id: string; title: string; place: string; pos: LatLng; baseId?: string };
+
+/**
+ * Where the tank stands and where to fill. Mileage is estimated from the planned route,
+ * so it is a guide: the car's own range display wins when they disagree.
+ */
+export async function fuelPlan(opts: { pos: LatLng | null; lastFill: LatLng | null; ahead: FuelStop[]; rangeMi: number; milesSinceFill?: number }): Promise<string> {
+  const here = opts.pos ?? opts.ahead[0]?.pos ?? null;
+  if (!here) return "No position and no upcoming stop: cannot estimate fuel.";
+  const cur = routeMile(here);
+  const fillMile = opts.lastFill ? routeMile(opts.lastFill).mile : 0;
+  const used = opts.milesSinceFill ?? Math.max(0, cur.mile - fillMile) * 1.06;
+  // Cold weather, winter fuel, a loaded car and headwinds cut real range; plan on 85% of the book figure.
+  const usable = Math.round(opts.rangeMi * 0.85);
+  const left = Math.round(usable - used);
+  const out: string[] = [
+    `Estimated ${Math.round(used)} mi driven since the last fill${opts.milesSinceFill === undefined ? (opts.lastFill ? " (from the logged fill-up)" : " (assuming a full tank from home, no fill-up logged since)") : " (their figure)"}.`,
+    `Planning range: ${usable} mi (85% of the ${opts.rangeMi} mi full-tank figure, for cold weather and a loaded car). About ${Math.max(0, left)} mi left by that estimate.`,
+    left < 100 ? "That is under a quarter tank: fill at the next station, do not wait for a cheaper one." : left < usable / 2 ? "Under half a tank: fill at the next sensible stop, especially west of Sioux Falls where stations are far apart." : "Plenty for now.",
+    "Upcoming planned stops (miles ahead, estimated range left on arrival):",
+  ];
+  let fillBy = "";
+  for (const s of opts.ahead.slice(0, 12)) {
+    const ahead = Math.round(Math.max(0, routeMile(s.pos).mile - cur.mile));
+    const onArrival = left - ahead;
+    const st = s.baseId ? STATE_OF[s.baseId] : undefined;
+    out.push(`- ${s.title} (${s.place}${st && !s.place.includes(st) ? `, ${st}` : ""}): ${ahead} mi ahead, about ${onArrival} mi left${onArrival < 0 ? " — NOT reachable without filling first" : onArrival < 100 ? " — below a quarter tank" : ""}`);
+    if (onArrival >= 100) fillBy = `${s.title} (${ahead} mi ahead)`;
+  }
+  out.push(fillBy ? `Latest planned stop they can reach with a quarter tank or more in reserve: ${fillBy}. Fill there or earlier.` : "None of the upcoming stops is reachable with a safe reserve: fill before leaving this area.");
+  const gas = await stateGasPrices();
+  if (gas) {
+    const rows = ROUTE_STATES.filter((s) => gas.price[s]).map((s) => `${s} $${gas.price[s].toFixed(2)}`);
+    out.push(`AAA state averages for regular, as of ${gas.asOf} (averages, not station prices): ${rows.join(", ")}. Use these to decide which side of a state line to fill on.`);
+  } else out.push("State average prices could not be loaded.");
+  out.push("For the cheapest station in a specific town, use web_search (station-level prices from GasBuddy, Costco, Sam's Club, Love's, Flying J pages). There is no live station-price feed here, so quote the price with how old it is.");
+  return out.join("\n");
 }
