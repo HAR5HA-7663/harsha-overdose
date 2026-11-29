@@ -68,7 +68,7 @@ export const ZONES: { from: string; tz: string; abbr: string }[] = [
 ];
 
 export const DAYS: { id: DayId; label: string; date: string; theme: string; miles: number }[] = [
-  { id: "d1", label: "Fri", date: "2026-12-04", theme: "Ship the boxes · Drive to Chicago · Night with Radha", miles: 271 },
+  { id: "d1", label: "Fri", date: "2026-12-04", theme: "Drive to Chicago · Night with Radha", miles: 271 },
   { id: "d2", label: "Sat", date: "2026-12-05", theme: "Chicago · Waterloo lunch · Sioux Falls", miles: 569 },
   { id: "d3", label: "Sun", date: "2026-12-06", theme: "Corn Palace · Badlands · Mount Rushmore at dusk", miles: 421 },
   { id: "d4", label: "Mon", date: "2026-12-07", theme: "Devils Tower · Little Bighorn · Bozeman", miles: 553 },
@@ -110,15 +110,9 @@ export const PLACES: Place[] = Object.values(P);
 export const STOPS: Stop[] = [
   // Fri 2026-12-04
   {
-    id: "ups", day: "d1", kind: "home", title: "Drop the boxes at UPS", place: P.home,
-    start: "2026-12-04T09:00:00-05:00", end: "2026-12-04T10:15:00-05:00",
-    flex: { min: 30, priority: "must", notBefore: "2026-12-04T09:00:00-05:00" },
-    todo: ["Every box and wrapped suitcase labelled, old barcodes covered", "Each piece 50 lb or under", "Get a drop-off receipt with every tracking number", "They should reach Redmond around Dec 10, the day after you move in"],
-  },
-  {
     id: "rollout", day: "d1", kind: "home", title: "Roll out", place: P.home,
     start: "2026-12-04T10:15:00-05:00", end: "2026-12-04T10:30:00-05:00",
-    flex: { min: 0, priority: "must" },
+    flex: { min: 0, priority: "must", notBefore: "2026-12-04T10:15:00-05:00" },
     todo: ["Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
     tips: ["Rolling by 10:30 gets you into Chicago before the evening rush."],
   },
@@ -451,7 +445,7 @@ export const STOPS: Stop[] = [
     id: "redmond", day: "d6", kind: "home", title: "Home · you made it", place: P.redmond,
     start: "2026-12-09T14:45:00-08:00", end: "2026-12-09T23:59:00-08:00",
     flex: { min: 0, priority: "must", open: true },
-    todo: ["Carry the valuables and the perfume bag up first", "Power is on in your name (PSE): check the breakers if lights are off", "The UPS boxes arrive tomorrow, Dec 10", "Dinner out or delivered: you have earned it"],
+    todo: ["Carry the valuables and the perfume bag up first", "Power is on in your name (PSE): check the breakers if lights are off", "Dinner out or delivered: you have earned it"],
   },
 ];
 
@@ -459,7 +453,6 @@ export const TRIP_START = STOPS[0].start;
 export const TRIP_END = "2026-12-09T23:59:00-08:00";
 
 export const PREP_TODO = [
-  "Boxes and wrapped suitcases weighed, labelled and ready for UPS",
   "Oil, tires, wipers and washer fluid checked for winter",
   "Ice scraper, blankets, water, snacks and a flashlight in the car",
   "Offline maps downloaded for South Dakota, Wyoming, Montana and Idaho",

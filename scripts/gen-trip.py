@@ -53,9 +53,7 @@ def D(title, todo):
 
 # Each day: id, label, date, theme, local start "HH:MM", sequence of stops with the drive that leads to each.
 DAYS = [
-    dict(id="d1", label="Fri", date="2026-12-04", theme="Ship the boxes · Drive to Chicago · Night with Radha", start="09:00", seq=[
-        S("ups", "home", "Drop the boxes at UPS", "home", 75, "must", 30,
-          ["Every box and wrapped suitcase labelled, old barcodes covered", "Each piece 50 lb or under", "Get a drop-off receipt with every tracking number", "They should reach Redmond around Dec 10, the day after you move in"]),
+    dict(id="d1", label="Fri", date="2026-12-04", theme="Drive to Chicago · Night with Radha", start="10:15", seq=[
         S("rollout", "home", "Roll out", "home", 15, "must", 0,
           ["Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
           ["Rolling by 10:30 gets you into Chicago before the evening rush."]),
@@ -162,7 +160,7 @@ DAYS = [
           ["Running late? Call the office from the road, (425) 882-2551, before 4:30.", "If the pass or traffic makes 5:00 impossible, skip Snoqualmie Falls and the Vantage stop."],
           deadline="16:45", short="Keys and signatures only"),
         S("redmond", "home", "Home · you made it", "redmond", 0, "must", 0,
-          ["Carry the valuables and the perfume bag up first", "Power is on in your name (PSE): check the breakers if lights are off", "The UPS boxes arrive tomorrow, Dec 10", "Dinner out or delivered: you have earned it"], open_=True),
+          ["Carry the valuables and the perfume bag up first", "Power is on in your name (PSE): check the breakers if lights are off", "Dinner out or delivered: you have earned it"], open_=True),
     ]),
 ]
 
@@ -176,7 +174,6 @@ ROUTE_VIA = {
 }
 
 PREP = [
-    "Boxes and wrapped suitcases weighed, labelled and ready for UPS",
     "Oil, tires, wipers and washer fluid checked for winter",
     "Ice scraper, blankets, water, snacks and a flashlight in the car",
     "Offline maps downloaded for South Dakota, Wyoming, Montana and Idaho",
