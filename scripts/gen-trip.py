@@ -55,7 +55,7 @@ def D(title, todo):
 DAYS = [
     dict(id="d1", label="Fri", date="2026-12-04", theme="Drive to Chicago · Night with Radha", start="10:15", seq=[
         S("rollout", "home", "Roll out", "home", 15, "must", 0,
-          ["Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
+          ["Starbucks run for Rohini before the highway", "Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
           ["Rolling by 10:30 gets you into Chicago before the evening rush."]),
         D("Drive west · I-94", ["About 2 hr to Kalamazoo"]),
         S("kzoo", "food", "Lunch + gas · Kalamazoo", "kzoo", 30, "optional", 10, ["Quick lunch and a fill-up", "Halfway to Chicago"], short="Gas only"),
@@ -66,7 +66,7 @@ DAYS = [
     ]),
     dict(id="d2", label="Sat", date="2026-12-05", theme="Chicago · Waterloo lunch · Sioux Falls", start="06:00", seq=[
         S("leave-chi", "stay", "Up and out of Chicago", "chicago", 15, "must", 5,
-          ["Coffee and breakfast to go", "Tank full before leaving the city", "On the road by 6:15 to beat the rush"]),
+          ["Starbucks first: pick a drive-thru on the way out of the city", "Breakfast to go", "Tank full before leaving the city", "On the road by 6:15 to beat the rush"]),
         D("Drive west · I-90, US-20", ["About 3 hr to the Mississippi", "Illinois tollway: pay by plate online within 14 days"]),
         S("dubuque", "visit", "Mississippi River crossing · Dubuque", "dubuque", 15, "optional", 0,
           ["Stretch break by the river", "The Julien Dubuque Bridge takes you into Iowa"], daylight=True),
@@ -83,7 +83,7 @@ DAYS = [
     ]),
     dict(id="d3", label="Sun", date="2026-12-06", theme="Corn Palace · Badlands · Mount Rushmore at dusk", start="06:45", seq=[
         S("leave-sf", "stay", "Check out · Sioux Falls", "siouxfalls", 15, "must", 5,
-          ["Breakfast at the hotel", "Full tank", "Rolling at 7:00 sharp: daylight is short today"]),
+          ["Breakfast at the hotel", "Starbucks drive-thru before the interstate", "Full tank", "Rolling at 7:00 sharp: daylight is short today"]),
         D("I-90 west", ["About 1 hr 10 min to Mitchell"]),
         S("cornpalace", "visit", "Corn Palace · Mitchell", "cornpalace", 15, "optional", 0,
           ["Photo of the corn murals on the outside", "Go in only if it is open, winter hours are short"], daylight=True),
@@ -108,7 +108,7 @@ DAYS = [
     ]),
     dict(id="d4", label="Mon", date="2026-12-07", theme="Devils Tower · Little Bighorn · Bozeman", start="06:30", seq=[
         S("leave-rc", "stay", "Check out · Rapid City", "rapidcity", 15, "must", 5,
-          ["Breakfast at the hotel", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"]),
+          ["Breakfast at the hotel", "Starbucks drive-thru before the interstate: the next one is hours away", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"]),
         D("I-90 west into Wyoming", ["About 1 hr 45 min to Devils Tower via US-14"]),
         S("devils", "visit", "Devils Tower", "devils", 45, "optional", 0,
           ["Best view is from the visitor center lot", "Tower Trail is 1.3 mi, paved, only if it is not icy", "Prairie dog town by the entrance road"],
@@ -128,7 +128,7 @@ DAYS = [
     ]),
     dict(id="d5", label="Tue", date="2026-12-08", theme="Mountain passes · Missoula · Lake Coeur d'Alene", start="07:45", seq=[
         S("leave-bzn", "stay", "Check out · Bozeman", "bozeman", 15, "must", 5,
-          ["Breakfast, full tank", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"]),
+          ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"]),
         D("I-90 west over Homestake Pass", ["About 1 hr 20 min to Butte", "Homestake Pass (6,300 ft) just before Butte is the first real mountain pass"]),
         S("butte", "visit", "Coffee stop · Butte", "butte", 20, "optional", 0, ["Coffee and a stretch", "Historic uptown if you want a quick look"]),
         D("I-90 west to Missoula", ["About 1 hr 45 min down the Clark Fork valley"]),
@@ -141,7 +141,7 @@ DAYS = [
     ]),
     dict(id="d6", label="Wed", date="2026-12-09", theme="Columbia River · Snoqualmie Pass · Keys by 2:30", start="06:30", seq=[
         S("leave-cda", "stay", "Check out · Coeur d'Alene", "cda", 15, "must", 5,
-          ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"]),
+          ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"]),
         D("I-90 west into Washington", ["About 35 min to Spokane", "First half hour is before sunrise: watch for ice on bridges"]),
         S("spokane", "food", "Chains or gas · Spokane", "spokane", 15, "optional", 0,
           ["Only needed if Snoqualmie Pass is posted chains required", "Walmart, AutoZone and O'Reilly are all near I-90"]),

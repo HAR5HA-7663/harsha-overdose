@@ -113,7 +113,7 @@ export const STOPS: Stop[] = [
     id: "rollout", day: "d1", kind: "home", title: "Roll out", place: P.home,
     start: "2026-12-04T10:15:00-05:00", end: "2026-12-04T10:30:00-05:00",
     flex: { min: 0, priority: "must", notBefore: "2026-12-04T10:15:00-05:00" },
-    todo: ["Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
+    todo: ["Starbucks run for Rohini before the highway", "Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
     tips: ["Rolling by 10:30 gets you into Chicago before the evening rush."],
   },
   {
@@ -144,7 +144,7 @@ export const STOPS: Stop[] = [
     id: "leave-chi", day: "d2", kind: "stay", title: "Up and out of Chicago", place: P.chicago,
     start: "2026-12-05T06:00:00-06:00", end: "2026-12-05T06:15:00-06:00",
     flex: { min: 5, priority: "must", notBefore: "2026-12-05T06:00:00-06:00" },
-    todo: ["Coffee and breakfast to go", "Tank full before leaving the city", "On the road by 6:15 to beat the rush"],
+    todo: ["Starbucks first: pick a drive-thru on the way out of the city", "Breakfast to go", "Tank full before leaving the city", "On the road by 6:15 to beat the rush"],
   },
   {
     id: "drive-dubuque", day: "d2", kind: "drive", title: "Drive west · I-90, US-20", place: P.dubuque,
@@ -197,7 +197,7 @@ export const STOPS: Stop[] = [
     id: "leave-sf", day: "d3", kind: "stay", title: "Check out · Sioux Falls", place: P.siouxfalls,
     start: "2026-12-06T06:45:00-06:00", end: "2026-12-06T07:00:00-06:00",
     flex: { min: 5, priority: "must", notBefore: "2026-12-06T06:45:00-06:00" },
-    todo: ["Breakfast at the hotel", "Full tank", "Rolling at 7:00 sharp: daylight is short today"],
+    todo: ["Breakfast at the hotel", "Starbucks drive-thru before the interstate", "Full tank", "Rolling at 7:00 sharp: daylight is short today"],
   },
   {
     id: "drive-cornpalace", day: "d3", kind: "drive", title: "I-90 west", place: P.cornpalace,
@@ -272,7 +272,7 @@ export const STOPS: Stop[] = [
     id: "leave-rc", day: "d4", kind: "stay", title: "Check out · Rapid City", place: P.rapidcity,
     start: "2026-12-07T06:30:00-07:00", end: "2026-12-07T06:45:00-07:00",
     flex: { min: 5, priority: "must", notBefore: "2026-12-07T06:30:00-07:00" },
-    todo: ["Breakfast at the hotel", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"],
+    todo: ["Breakfast at the hotel", "Starbucks drive-thru before the interstate: the next one is hours away", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"],
   },
   {
     id: "drive-devils", day: "d4", kind: "drive", title: "I-90 west into Wyoming", place: P.devils,
@@ -336,7 +336,7 @@ export const STOPS: Stop[] = [
     id: "leave-bzn", day: "d5", kind: "stay", title: "Check out · Bozeman", place: P.bozeman,
     start: "2026-12-08T07:45:00-07:00", end: "2026-12-08T08:00:00-07:00",
     flex: { min: 5, priority: "must", notBefore: "2026-12-08T07:45:00-07:00" },
-    todo: ["Breakfast, full tank", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"],
+    todo: ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"],
   },
   {
     id: "drive-butte", day: "d5", kind: "drive", title: "I-90 west over Homestake Pass", place: P.butte,
@@ -382,7 +382,7 @@ export const STOPS: Stop[] = [
     id: "leave-cda", day: "d6", kind: "stay", title: "Check out · Coeur d'Alene", place: P.cda,
     start: "2026-12-09T06:30:00-08:00", end: "2026-12-09T06:45:00-08:00",
     flex: { min: 5, priority: "must", notBefore: "2026-12-09T06:30:00-08:00" },
-    todo: ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"],
+    todo: ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"],
   },
   {
     id: "drive-spokane", day: "d6", kind: "drive", title: "I-90 west into Washington", place: P.spokane,
