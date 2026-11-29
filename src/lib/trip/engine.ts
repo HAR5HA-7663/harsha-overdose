@@ -1,6 +1,7 @@
-import { DAYS, PLACES, PREP_TODO, STOPS, TRIP_END, type Checkpoint, type DayId, type LatLng, type Place, type Stop } from "@/data/trip";
+import { DAYS, PREP_TODO, STOPS as BASE_STOPS, TRIP_DATES, TRIP_END, TRIP_NAME, type Checkpoint, type DayId, type LatLng, type Place, type Stop } from "@/data/trip";
 import { distanceM, fmtDay, fmtTime, formatDuration, dateKey } from "./geo";
 import { replan, type Plan, type PlanItem } from "./replan";
+import { getPlaces, getStops } from "./store";
 
 export type Tone = "good" | "warn" | "bad" | "info";
 
@@ -38,14 +39,14 @@ export type Guidance = {
 };
 
 const ms = (iso: string) => new Date(iso).getTime();
-const tripStart = ms(STOPS[0].start);
+const tripStart = ms(BASE_STOPS[0].start);
 const tripEnd = ms(TRIP_END);
 
 export function dayForTime(t: number): DayId {
   const key = dateKey(t);
   const hit = DAYS.find((d) => d.date === key);
   if (hit) return hit.id;
-  return t < tripStart ? "sat" : "mon";
+  return t < tripStart ? DAYS[0].id : DAYS[DAYS.length - 1].id;
 }
 
 export function stopState(stop: Stop, t: number): "done" | "now" | "later" {
@@ -57,7 +58,7 @@ export function stopState(stop: Stop, t: number): "done" | "now" | "later" {
 /** Smallest known place whose radius contains the position. */
 export function placeAt(pos: LatLng): Place | undefined {
   let best: Place | undefined;
-  for (const p of PLACES) {
+  for (const p of getPlaces()) {
     if (distanceM(pos, p.pos) <= p.radius && (!best || p.radius < best.radius)) best = p;
   }
   return best;
@@ -65,9 +66,9 @@ export function placeAt(pos: LatLng): Place | undefined {
 
 /** The stop the plan wants you at now: the current non-drive stop, or the destination of the current drive or gap. */
 export function targetStop(t: number): Stop | undefined {
-  const cur = STOPS.find((s) => t >= ms(s.start) && t < ms(s.end));
+  const cur = getStops().find((s) => t >= ms(s.start) && t < ms(s.end));
   if (cur && cur.kind !== "drive") return cur;
-  return STOPS.find((s) => ms(s.start) >= (cur ? ms(cur.end) : t) && s.kind !== "drive");
+  return getStops().find((s) => ms(s.start) >= (cur ? ms(cur.end) : t) && s.kind !== "drive");
 }
 
 /** Inside the stop's own radius (so the dock counts as "in town" for lunch). */
@@ -79,8 +80,7 @@ function atStop(stop: Stop, pos: LatLng | null, place?: Place): boolean {
 function samePlace(stop: Stop, place?: Place): boolean {
   if (!place) return false;
   if (stop.place.id === place.id) return true;
-  // The hike counts the trailhead as being on the trail.
-  return stop.kind === "hike" && (place.id === "chapelTh" || place.id === "chapelLoop");
+  return false;
 }
 
 function hikePace(stop: Stop, pos: LatLng, t: number): Pace | undefined {
@@ -115,8 +115,8 @@ function stopYouAreAt(t: number, pos: LatLng): Stop | undefined {
   let best: Stop | undefined;
   let bestGap = Infinity;
   // The exact spot (the dock) wins over the wider area it sits in (town).
-  const exact = STOPS.some((s) => s.day === day && s.kind !== "drive" && spot && s.place.id === spot.id);
-  for (const s of STOPS) {
+  const exact = getStops().some((s) => s.day === day && s.kind !== "drive" && spot && s.place.id === spot.id);
+  for (const s of getStops()) {
     if (s.day !== day || s.kind === "drive" || !atStop(s, pos, spot)) continue;
     if (exact && spot && !samePlace(s, spot)) continue;
     const gap = t < ms(s.start) ? ms(s.start) - t : t > ms(s.end) ? t - ms(s.end) : 0;
@@ -139,7 +139,7 @@ function changesOf(plan: Plan, t: number): PlanItem[] {
 
 export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance {
   if (t < tripStart) {
-    const first = STOPS[0];
+    const first = getStops()[0];
     const plan = replan(t, null, null);
     const days = Math.floor((tripStart - t) / 86400000);
     const hours = Math.floor(((tripStart - t) % 86400000) / 3600000);
@@ -151,23 +151,23 @@ export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance 
       headline: days > 0 ? `Trip starts in ${days}d ${hours}h` : `Roll out in ${formatDuration((tripStart - t) / 60000)}`,
       detail: `${fmtDay(tripStart)} ${fmtTime(tripStart)} from ${first.place.name}`,
       target: first,
-      nav: STOPS.find((s) => s.kind === "visit"),
+      nav: getStops().find((s) => s.kind !== "home" && s.kind !== "drive"),
       hereStops: [],
       todo: [...PREP_TODO, ...first.todo],
       todoKey: "prep",
       plan,
-      changes: plan.items.filter((i) => i.stop.day === "sat" && (i.status === "dropped" || i.status === "shortened" || (i.status === "moved" && i.shiftMin > 0))),
+      changes: plan.items.filter((i) => i.stop.day === DAYS[0].id && (i.status === "dropped" || i.status === "shortened" || (i.status === "moved" && i.shiftMin > 0))),
     };
   }
 
   if (t > tripEnd) {
-    return { phase: "after", tone: "good", pill: "Trip done", headline: "Welcome back", detail: "Pictured Rocks, Oct 24 to 26", hereStops: [], todo: [], todoKey: "after", plan: { items: [] }, changes: [] };
+    return { phase: "after", tone: "good", pill: "Trip done", headline: "You made it", detail: `${TRIP_NAME}, ${TRIP_DATES}`, hereStops: [], todo: [], todoKey: "after", plan: { items: [] }, changes: [] };
   }
 
   // No GPS: follow the clock and assume you're on schedule.
   if (!pos) {
-    const target = targetStop(t) ?? STOPS[STOPS.length - 1];
-    const cur = STOPS.find((s) => t >= ms(s.start) && t < ms(s.end));
+    const target = targetStop(t) ?? getStops()[getStops().length - 1];
+    const cur = getStops().find((s) => t >= ms(s.start) && t < ms(s.end));
     const driving = cur?.kind === "drive";
     const plan = replan(t, null, null);
     return {
@@ -203,7 +203,7 @@ export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance 
     phase: "during" as const,
     target: first.stop,
     here,
-    hereStops: here && !atStop(first.stop, pos, here) ? STOPS.filter((s) => samePlace(s, here)) : [],
+    hereStops: here && !atStop(first.stop, pos, here) ? getStops().filter((s) => samePlace(s, here)) : [],
     todo: first.stop.todo,
     todoKey: first.stop.id,
     backup: missed?.stop.backup ?? (anchor && anchor.status === "tight" ? anchor.stop.backup : first.stop.backup),
@@ -238,7 +238,7 @@ export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance 
         tone: "warn",
         pill: `${formatDuration(pace.behindMin)} behind`,
         headline: `At ${pace.at.name}`,
-        detail: pace.next?.name === "Mosquito Beach" ? "Turn back at Chapel Rock to save the afternoon" : `${pace.milesLeft.toFixed(1)} mi to go`,
+        detail: `${pace.milesLeft.toFixed(1)} mi to go`,
       };
     }
     return {
@@ -276,7 +276,7 @@ export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance 
 
   // On the way to a flexible stop.
   const anchorNote = anchor && anchor.stop.day === first.stop.day && anchor.spareMin !== undefined ? ` · ${anchor.stop.title.split(" ")[0]} ${anchor.spareMin >= 0 ? `${anchor.spareMin} min spare` : "at risk"}` : "";
-  const cur = STOPS.find((s) => t >= ms(s.start) && t < ms(s.end));
+  const cur = getStops().find((s) => t >= ms(s.start) && t < ms(s.end));
   return {
     ...base,
     travelMin: first.travelMin,
@@ -289,5 +289,5 @@ export function guide(t: number, pos: LatLng | null, live: RouteInfo): Guidance 
 }
 
 export function stopsForDay(day: DayId): Stop[] {
-  return STOPS.filter((s) => s.day === day);
+  return getStops().filter((s) => s.day === day);
 }

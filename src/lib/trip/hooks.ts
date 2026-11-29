@@ -167,7 +167,7 @@ export function useWeather(pos: LatLng | null, hourBucket: number) {
 
 /* ---------- Checklist (persisted per device) ---------- */
 
-const STORE_KEY = "trip-pr-2026:done";
+const STORE_KEY = "trip-wa-2026:done";
 const listeners = new Set<() => void>();
 let cache: Record<string, true> | null = null;
 

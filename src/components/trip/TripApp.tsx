@@ -2,12 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DAYS, PLACES, STOPS, TRIP_END, type DayId, type LatLng, type Stop } from "@/data/trip";
+import { DAYS, STOPS, TRIP_DATES, TRIP_END, TRIP_NAME, type DayId, type LatLng, type Stop } from "@/data/trip";
 import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/trip/engine";
 import type { ItemStatus, PlanItem } from "@/lib/trip/replan";
-import { dateKey, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes } from "@/lib/trip/geo";
+import { dateKey, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes, zoneAbbr } from "@/lib/trip/geo";
+import { getPlaces, getStops, useItinerary } from "@/lib/trip/store";
 import { useChecklist, useGeolocation, useLiveRoute, useNow, usePrefersReducedMotion, useWeather, type GeoState } from "@/lib/trip/hooks";
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
+import Assistant from "./Assistant";
 import type { MapStyle, MapUser } from "./TripMap";
 import "./trip.css";
 
@@ -16,14 +18,15 @@ const TripMap = dynamic(() => import("./TripMap"), {
   loading: () => <div className="trip-skeleton absolute inset-0 rounded-none" />,
 });
 
-const MUNISING: LatLng = [46.4118, -86.6497];
-const HOUSE: LatLng = PLACES.find((p) => p.id === "house")!.pos;
+const START_POS: LatLng = STOPS[0].place.pos;
+/** Where each day ends up: used for weather and sunset when there is no GPS. */
+const dayBase = (day: DayId): LatLng => getStops().filter((s) => s.day === day).at(-1)?.place.pos ?? START_POS;
 const TRIP_START_MS = new Date(STOPS[0].start).getTime();
 const TRIP_END_MS = new Date(TRIP_END).getTime();
 
 /* ---------- Map style pref (per device, default simple dark map) ---------- */
 
-const STYLE_KEY = "trip-pr-2026:map-v2";
+const STYLE_KEY = "trip-wa-2026:map";
 const styleListeners = new Set<() => void>();
 function readStyle(): MapStyle {
   try {
@@ -60,7 +63,7 @@ function readSim(): Sim {
   const q = new URLSearchParams(window.location.search);
   const on = q.has("sim");
   const tRaw = q.get("t");
-  const t = tRaw ? new Date(tRaw.length <= 16 ? `${tRaw}:00-04:00` : tRaw).getTime() : null;
+  const t = tRaw ? new Date(tRaw.length <= 16 ? `${tRaw}:00-05:00` : tRaw).getTime() : null;
   return { on, t: on ? (t && !Number.isNaN(t) ? t : TRIP_START_MS + 3600000 * 9) : null, at: on ? q.get("at") : null, gps: q.has("gps") };
 }
 
@@ -72,7 +75,8 @@ export default function TripApp() {
   // Real GPS unless rehearsing with a pinned place.
   const useGps = !sim.on || (sim.gps && !sim.at);
   const geo = useGeolocation(useGps);
-  const simPos = sim.on && sim.at ? PLACES.find((p) => p.id === sim.at)?.pos ?? null : null;
+  const itinerary = useItinerary();
+  const simPos = sim.on && sim.at ? getPlaces().find((p) => p.id === sim.at)?.pos ?? null : null;
   const live0 = useGps && !simPos && geo.state.status === "live" ? geo.state : null;
   const uLat = simPos?.[0] ?? live0?.pos[0] ?? null;
   const uLng = simPos?.[1] ?? live0?.pos[1] ?? null;
@@ -94,7 +98,8 @@ export default function TripApp() {
   const autoDay = dayForTime(now);
   const [pickedDay, setPickedDay] = useState<DayId | null>(null);
   const day = pickedDay ?? autoDay;
-  const dayStops = useMemo(() => stopsForDay(day), [day]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- itinerary is the store version: recompute when stops change
+  const dayStops = useMemo(() => stopsForDay(day), [day, itinerary]);
   const doneIds = dayStops.filter((s) => stopState(s, now) === "done").map((s) => s.id).join(",");
 
   const [mapStyle, setMapStyle] = useMapStyle();
@@ -104,7 +109,7 @@ export default function TripApp() {
   const listRef = useRef<HTMLDivElement>(null);
 
   const pick = useCallback((id: string) => {
-    const s = STOPS.find((x) => x.id === id);
+    const s = getStops().find((x) => x.id === id);
     if (!s) return;
     setPickedDay(s.day);
     setOpenStop(id);
@@ -112,10 +117,11 @@ export default function TripApp() {
     requestAnimationFrame(() => document.getElementById(`stop-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }, []);
 
-  const weatherPos = user?.pos ?? g.target?.place.pos ?? MUNISING;
+  const herePos = user?.pos ?? (g.phase === "during" ? g.target?.place.pos : undefined) ?? dayBase(day);
+  const weatherPos = herePos;
   const weather = useWeather(weatherPos, Math.floor(now / 3600000));
   const sunDay = now >= TRIP_START_MS && now <= TRIP_END_MS ? dateKey(now) : DAYS.find((d) => d.id === day)!.date;
-  const sun = sunTimes(sunDay, MUNISING);
+  const sun = sunTimes(sunDay, herePos);
 
   return (
     <div className="trip-root fixed inset-0 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_440px]">
@@ -128,7 +134,7 @@ export default function TripApp() {
           doneIds={doneIds}
           user={user}
           beam={routeTarget ? live.route?.line ?? null : null}
-          focus={g.phase === "before" ? HOUSE : g.target?.place.pos ?? null}
+          focus={g.phase === "before" ? START_POS : g.target?.place.pos ?? null}
           follow={follow}
           fitSignal={fitSignal}
           reducedMotion={reducedMotion}
@@ -161,7 +167,10 @@ export default function TripApp() {
         <Collapse open={sim.on}>
           <SimPanel sim={sim} onChange={setSim} />
         </Collapse>
+        {/* Room for the floating Ask button. */}
+        <div className="h-20" aria-hidden />
       </section>
+      <Assistant now={now} pos={user?.pos ?? null} day={autoDay} g={g} />
     </div>
   );
 }
@@ -172,13 +181,13 @@ function MapChrome({ now, weather, sunset }: { now: number; weather: ReturnType<
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-(--z-map-ui) flex items-start justify-between gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
       <div className="pointer-events-auto rounded-2xl border border-(--t-border) bg-(--t-surface-1) px-3.5 py-2 shadow-lg">
-        <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-accent) uppercase">Pictured Rocks</p>
-        <p className="font-display text-[17px] leading-tight">Oct 24 to 26</p>
+        <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-accent) uppercase">{TRIP_NAME}</p>
+        <p className="font-display text-[17px] leading-tight">{TRIP_DATES}</p>
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-1.5">
         <div className="flex h-9 items-center gap-1.5 rounded-full border border-(--t-border) bg-(--t-surface-1) px-3 text-[13px] font-medium tabular-nums shadow-lg">
           <Icon name="clock" size={14} className="text-(--t-faint)" />
-          {fmtDay(now)} {fmtTime(now)}
+          {fmtDay(now)} {fmtTime(now)} <span className="text-(--t-faint)">{zoneAbbr(now)}</span>
         </div>
         <div className="flex h-9 items-center gap-1.5 rounded-full border border-(--t-border) bg-(--t-surface-1) px-3 text-[13px] shadow-lg">
           <Icon name={weather.data && /sun|clear/i.test(weather.data.short) ? "sun" : "cloud"} size={14} className="text-(--t-faint)" />
@@ -446,11 +455,11 @@ function DayTabs({ day, onPick }: { day: DayId; onPick: (d: DayId) => void }) {
   const idx = DAYS.findIndex((d) => d.id === day);
   return (
     <div className="sticky top-0 z-10 border-y border-(--t-border) bg-(--t-surface-1)/95 px-4 py-2.5 lg:px-6">
-      <div role="tablist" aria-label="Trip days" className="relative grid grid-cols-3 rounded-xl bg-(--t-surface-2) p-1">
+      <div role="tablist" aria-label="Trip days" className="relative grid rounded-xl bg-(--t-surface-2) p-1" style={{ gridTemplateColumns: `repeat(${DAYS.length}, minmax(0, 1fr))` }}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 w-[calc((100%-8px)/3)] rounded-lg bg-(--t-surface-3) shadow transition-transform duration-(--m-surface) ease-(--m-ease-in)"
-          style={{ transform: `translateX(${idx * 100}%)` }}
+          className="absolute inset-y-1 left-1 rounded-lg bg-(--t-surface-3) shadow transition-transform duration-(--m-surface) ease-(--m-ease-in)"
+          style={{ width: `calc((100% - 8px) / ${DAYS.length})`, transform: `translateX(${idx * 100}%)` }}
         />
         {DAYS.map((d) => (
           <button
@@ -458,14 +467,16 @@ function DayTabs({ day, onPick }: { day: DayId; onPick: (d: DayId) => void }) {
             role="tab"
             aria-selected={d.id === day}
             onClick={() => onPick(d.id)}
-            className={`relative min-h-11 rounded-lg text-[14px] font-medium transition-[color] duration-(--m-control) ${d.id === day ? "text-(--t-ink)" : "text-(--t-faint)"}`}
+            className={`relative min-h-11 rounded-lg text-[13px] font-medium whitespace-nowrap transition-[color] duration-(--m-control) ${d.id === day ? "text-(--t-ink)" : "text-(--t-faint)"}`}
           >
-            {d.label} {d.date.slice(8)}
+            {d.label} {Number(d.date.slice(8))}
           </button>
         ))}
       </div>
       <SceneSwap sceneKey={day}>
-        <p className="mt-2 truncate text-center text-[12px] text-(--t-faint)">{DAYS[idx].theme}</p>
+        <p className="mt-2 truncate text-center text-[12px] text-(--t-faint)">
+          {DAYS[idx].theme} · {DAYS[idx].miles} mi
+        </p>
       </SceneSwap>
     </div>
   );
@@ -594,7 +605,7 @@ function SimPanel({ sim, onChange }: { sim: Sim; onChange: (s: Sim) => void }) {
   const span = TRIP_END_MS - TRIP_START_MS + 2 * 3600000;
   const from = TRIP_START_MS - 3600000;
   const t = sim.t ?? from;
-  const places = PLACES.filter((p) => p.id !== "chapelLoop" && p.id !== "mackinac");
+  const places = getPlaces();
   return (
     <div className="mx-4 mt-2 mb-4 rounded-2xl border border-dashed border-(--t-border-strong) p-3.5 lg:mx-6">
       <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Rehearsal</p>

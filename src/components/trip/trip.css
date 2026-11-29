@@ -34,6 +34,7 @@
 
   --z-map-ui: 500;
   --z-sheet: 600;
+  --z-assistant: 700;
 
   background: var(--t-bg);
   color: var(--t-ink);
@@ -159,4 +160,22 @@
     transition-duration: 0.01ms !important;
   }
   .trip-route-draw { stroke-dashoffset: 0; }
+}
+
+/* ---------- Assistant sheet: slides up to open, down to close ---------- */
+.trip-assistant {
+  transform: translateY(100%);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform var(--m-surface) var(--m-ease-out), opacity var(--m-surface) var(--m-ease-out), visibility 0s linear var(--m-surface);
+}
+.trip-assistant[data-state="open"] {
+  transform: none;
+  opacity: 1;
+  visibility: visible;
+  transition: transform var(--m-surface) var(--m-sheet), opacity var(--m-control) var(--m-ease-in), visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .trip-assistant { transition: opacity var(--m-control) linear, visibility 0s linear var(--m-control); transform: none; }
+  .trip-assistant[data-state="open"] { transition: opacity var(--m-control) linear, visibility 0s; }
 }

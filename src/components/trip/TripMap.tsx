@@ -6,13 +6,9 @@ import "leaflet/dist/leaflet.css";
 import routes from "@/data/trip-routes.json";
 import { DAYS, STOPS, type DayId, type LatLng, type Stop } from "@/data/trip";
 
-type RouteKey = keyof typeof routes;
-
-const DAY_LEGS: Record<DayId, RouteKey[]> = {
-  sat: ["sat"],
-  sun: ["sun_drive_in", "sun_drive_out"],
-  mon: ["mon"],
-};
+/** One road line per day, keyed by day id. */
+const DAY_LINE = routes as unknown as Record<DayId, LatLng[]>;
+const ALL_POINTS: LatLng[] = DAYS.flatMap((d) => DAY_LINE[d.id]);
 
 const hike = STOPS.find((s) => s.kind === "hike");
 const HIKE_PATH: LatLng[] = hike?.checkpoints?.map((c) => c.pos) ?? [];
@@ -102,7 +98,7 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
     tiles.current = L.layerGroup().addTo(m);
     m.attributionControl.setPrefix(false);
     // A starting view over the whole route; the day fit flies in from here.
-    m.fitBounds(L.latLngBounds([[42.4, -86.8], [46.7, -83.3]]), { animate: false });
+    m.fitBounds(L.latLngBounds(ALL_POINTS), { animate: false });
     routeLayer.current = L.layerGroup().addTo(m);
     pinLayer.current = L.layerGroup().addTo(m);
     m.on("dragstart", () => panRef.current());
@@ -132,16 +128,13 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
     layer.clearLayers();
     for (const d of DAYS) {
       if (d.id === day) continue;
-      for (const k of DAY_LEGS[d.id]) L.polyline(routes[k] as LatLng[], { color: DIM, opacity: 0.35, weight: 3, interactive: false }).addTo(layer);
+      L.polyline(DAY_LINE[d.id], { color: DIM, opacity: 0.35, weight: 3, interactive: false }).addTo(layer);
     }
     // Day routes stay SVG for the one-time draw-in; everything else goes on the canvas.
     const svg = svgRenderer.current ?? (svgRenderer.current = L.svg());
     const drawn: L.Polyline[] = [];
-    for (const k of DAY_LEGS[day]) {
-      const line = routes[k] as LatLng[];
-      drawn.push(L.polyline(line, { className: "trip-route-day", weight: 5, lineCap: "round", interactive: false, renderer: svg }).addTo(layer));
-    }
-    if (day === "sun") drawn.push(L.polyline(HIKE_PATH, { className: "trip-route-hike", weight: 4, interactive: false, renderer: svg }).addTo(layer));
+    drawn.push(L.polyline(DAY_LINE[day], { className: "trip-route-day", weight: 5, lineCap: "round", interactive: false, renderer: svg }).addTo(layer));
+    if (hike && day === hike.day) drawn.push(L.polyline(HIKE_PATH, { className: "trip-route-hike", weight: 4, interactive: false, renderer: svg }).addTo(layer));
     if (!reducedMotion) drawn.forEach(drawIn);
   }, [day, reducedMotion]);
 
@@ -156,7 +149,7 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
     for (const s of stops) {
       if (s.kind === "drive") continue;
       n += 1;
-      // Several stops at the house share one pin.
+      // Several stops at the same place share one pin.
       if (seen.has(s.place.id) && s.id !== targetId) continue;
       seen.add(s.place.id);
       const html = `<div class="trip-pin-dot" data-kind="${s.kind}" data-state="${done.has(s.id) ? "done" : "later"}" data-target="${s.id === targetId}">${n}</div>`;
@@ -169,7 +162,7 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
       marker.on("click", () => pickRef.current(s.id));
       marker.addTo(layer);
     }
-    if (day === "sun" && hike?.checkpoints) {
+    if (hike?.checkpoints && day === hike.day) {
       for (const cp of hike.checkpoints.slice(1, -1)) {
         L.marker(cp.pos, { icon: L.divIcon({ className: "trip-pin", html: '<div class="trip-pin-cp"></div>', iconSize: [12, 12], iconAnchor: [6, 6] }), title: cp.name, interactive: false }).addTo(layer);
       }
@@ -180,8 +173,7 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    const pts: LatLng[] = DAY_LEGS[day].flatMap((k) => routes[k] as LatLng[]);
-    m.flyToBounds(L.latLngBounds(pts), { ...FRAME, duration: reducedMotion ? 0 : 1.1, animate: !reducedMotion });
+    m.flyToBounds(L.latLngBounds(DAY_LINE[day]), { ...FRAME, duration: reducedMotion ? 0 : 1.1, animate: !reducedMotion });
   }, [day, fitSignal, reducedMotion]);
 
   // You: dot, accuracy ring, heading cone.

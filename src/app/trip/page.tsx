@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import TripClient from "@/components/trip/TripClient";
 
 export const metadata: Metadata = {
-  title: "Pictured Rocks · Oct 24 to 26",
+  title: "Michigan to Redmond · Dec 3 to 8",
   description: "Live trip companion.",
   robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false } },
 };

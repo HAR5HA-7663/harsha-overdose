@@ -1,9 +1,10 @@
 import travel from "@/data/trip-travel.json";
-import { DAYS, PLACES, STOPS, type DayId, type LatLng, type Stop } from "@/data/trip";
+import { DAYS, type DayId, type LatLng, type Stop } from "@/data/trip";
 import { distanceM, estimateDriveMin, sunTimes } from "./geo";
+import { getPlaces, getStops } from "./store";
 
 /**
- * Live re-plan. Fixed things never move (the cruise, checkout, check-in time, sunset).
+ * Live re-plan. Fixed things never move (hard stops, checkout, check-in time, sunset).
  * Everything else slides, shortens or drops, lowest priority first, to protect them.
  */
 
@@ -31,10 +32,25 @@ export type Plan = { items: PlanItem[]; anchor?: PlanItem };
 const ms = (iso: string) => new Date(iso).getTime();
 const MIN = 60000;
 const TRAVEL = travel.min as Record<string, Record<string, number | null>>;
-const MUNISING: LatLng = [46.4118, -86.6497];
 
-/** The hike is driven to at its trailhead. */
-const roadId = (s: Stop) => (s.place.id === "chapelLoop" ? "chapelTh" : s.place.id);
+/** The place a stop is driven to. */
+const roadId = (s: Stop) => s.place.id;
+
+/** The planned place a spot can borrow road times from: itself, or one within ~40 mi. */
+function anchor(id: string, pos: LatLng): { id: string; extra: number } | null {
+  if (TRAVEL[id]) return { id, extra: 0 };
+  let best: { id: string; extra: number } | null = null;
+  let bestD = 65000;
+  for (const p of getPlaces()) {
+    if (!TRAVEL[p.id]) continue;
+    const d = distanceM(pos, p.pos);
+    if (d < bestD) {
+      bestD = d;
+      best = { id: p.id, extra: d <= p.radius ? 0 : estimateDriveMin(d) };
+    }
+  }
+  return best;
+}
 
 function driveMin(fromId: string | null, fromPos: LatLng | null, to: Stop, live?: { toId: string; minutes: number }): number {
   const toId = roadId(to);
@@ -42,6 +58,18 @@ function driveMin(fromId: string | null, fromPos: LatLng | null, to: Stop, live?
     if (fromId === toId) return 0;
     const v = TRAVEL[fromId]?.[toId];
     if (v !== null && v !== undefined) return v;
+    // A stop added on the road has no pre-computed road time. Hop through the nearest
+    // planned place so the long part of the leg still uses a real road time.
+    const from = getPlaces().find((p) => p.id === fromId);
+    if (from) {
+      const d = distanceM(from.pos, to.place.pos);
+      if (d <= to.place.radius) return 0;
+      const a = anchor(fromId, from.pos);
+      const b = anchor(toId, to.place.pos);
+      const mid = a && b ? (a.id === b.id ? 0 : TRAVEL[a.id]?.[b.id]) : null;
+      if (a && b && mid !== null && mid !== undefined && a.extra + b.extra < estimateDriveMin(d)) return a.extra + mid + b.extra;
+      return estimateDriveMin(d);
+    }
   }
   if (fromPos) {
     if (live && live.toId === to.place.id) return Math.round(live.minutes);
@@ -72,7 +100,7 @@ const BUFFER = 10;
 type Cursor = { t: number; placeId: string | null; pos: LatLng | null };
 
 /** Lay out one run of stops at a given squeeze level. Returns items + the cursor after them. */
-function layout(stops: Stop[], from: Cursor, level: Level, sunset: number, inProgressId: string | null, live?: { toId: string; minutes: number }): { items: PlanItem[]; cur: Cursor; ok: boolean } {
+function layout(stops: Stop[], from: Cursor, level: Level, dayDate: string, inProgressId: string | null, live?: { toId: string; minutes: number }): { items: PlanItem[]; cur: Cursor; ok: boolean } {
   const items: PlanItem[] = [];
   let cur = { ...from };
   let ok = true;
@@ -127,6 +155,8 @@ function layout(stops: Stop[], from: Cursor, level: Level, sunset: number, inPro
     let end = f.open ? Math.max(start, ms(s.end)) : start + dur * MIN;
 
     if (f.daylight) {
+      // Sunset moves a lot across the route: use the stop's own location.
+      const sunset = sunTimes(dayDate, s.place.pos).set.getTime();
       if (start >= sunset - Math.max(f.min, 10) * MIN) {
         items.push({ stop: s, start, end: start, status: "dropped", shiftMin: 0, travelMin: trav, note: "After dark" });
         continue;
@@ -154,8 +184,7 @@ function layout(stops: Stop[], from: Cursor, level: Level, sunset: number, inPro
 
 function planDay(day: DayId, from: Cursor, inProgressId: string | null, live?: { toId: string; minutes: number }): { items: PlanItem[]; cur: Cursor } {
   const dayInfo = DAYS.find((d) => d.id === day)!;
-  const sunset = sunTimes(dayInfo.date, MUNISING).set.getTime();
-  let stops = STOPS.filter((s) => s.day === day && s.kind !== "drive" && (ms(s.end) > from.t || s.id === inProgressId));
+  let stops = getStops().filter((s) => s.day === day && s.kind !== "drive" && (ms(s.end) > from.t || s.id === inProgressId));
   // Standing at a stop means everything planned before it today is behind you.
   const idx = inProgressId ? stops.findIndex((s) => s.id === inProgressId) : -1;
   if (idx > 0) stops = stops.slice(idx);
@@ -166,10 +195,10 @@ function planDay(day: DayId, from: Cursor, inProgressId: string | null, live?: {
   let run: Stop[] = [];
   const flush = (anchor: Stop | null) => {
     const group = anchor ? [...run, anchor] : run;
-    let best = layout(group, cur, LADDER[0], sunset, inProgressId, live);
+    let best = layout(group, cur, LADDER[0], dayInfo.date, inProgressId, live);
     for (const level of LADDER.slice(1)) {
       if (best.ok) break;
-      best = layout(group, cur, level, sunset, inProgressId, live);
+      best = layout(group, cur, level, dayInfo.date, inProgressId, live);
     }
     out.push(...best.items);
     cur = best.cur;
@@ -192,17 +221,17 @@ function planDay(day: DayId, from: Cursor, inProgressId: string | null, live?: {
  */
 export function replan(now: number, pos: LatLng | null, inProgressId: string | null, live?: { toId: string; minutes: number }): Plan {
   const items: PlanItem[] = [];
-  const firstStart = ms(STOPS[0].start);
+  const firstStart = ms(getStops()[0].start);
   // Before the trip: project from the planned roll-out at home.
   let cur: Cursor = now < firstStart ? { t: firstStart, placeId: "home", pos: null } : { t: now, placeId: null, pos };
   if (!pos && now >= firstStart) {
     // No GPS: assume you're wherever the plan says.
-    const at = STOPS.filter((s) => s.kind !== "drive" && ms(s.start) <= now).at(-1);
+    const at = getStops().filter((s) => s.kind !== "drive" && ms(s.start) <= now).at(-1);
     cur = { t: now, placeId: at ? roadId(at) : "home", pos: null };
   }
   let started = false;
   for (const d of DAYS) {
-    const dayEnd = ms(STOPS.filter((s) => s.day === d.id).at(-1)!.end);
+    const dayEnd = ms(getStops().filter((s) => s.day === d.id).at(-1)!.end);
     if (dayEnd <= cur.t) continue;
     const r = planDay(d.id, cur, started ? null : inProgressId, started ? undefined : live);
     items.push(...r.items);
@@ -213,4 +242,4 @@ export function replan(now: number, pos: LatLng | null, inProgressId: string | n
   return { items, anchor };
 }
 
-export const placeById = (id: string) => PLACES.find((p) => p.id === id);
+export const placeById = (id: string) => getPlaces().find((p) => p.id === id);

@@ -1,4 +1,4 @@
-import type { LatLng } from "@/data/trip";
+import { ZONES, type LatLng } from "@/data/trip";
 
 const R = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -34,15 +34,28 @@ export function formatDuration(min: number): string {
   return r ? `${h} hr ${r} min` : `${h} hr`;
 }
 
-const TZ = "America/Detroit";
-const timeFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short" });
-const dateKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+// The trip crosses time zones: every time is shown in the zone the plan is in at that moment.
+const ZONE_FMT = ZONES.map((z) => ({
+  from: z.from ? new Date(z.from).getTime() : -Infinity,
+  abbr: z.abbr,
+  time: new Intl.DateTimeFormat("en-US", { timeZone: z.tz, hour: "numeric", minute: "2-digit" }),
+  day: new Intl.DateTimeFormat("en-US", { timeZone: z.tz, weekday: "short" }),
+  dateKey: new Intl.DateTimeFormat("en-CA", { timeZone: z.tz, year: "numeric", month: "2-digit", day: "2-digit" }),
+}));
 
-export const fmtTime = (d: Date | number) => timeFmt.format(d);
-export const fmtDay = (d: Date | number) => dayFmt.format(d);
-/** YYYY-MM-DD in Michigan time. */
-export const dateKey = (d: Date | number) => dateKeyFmt.format(d);
+function zoneAt(d: Date | number) {
+  const t = typeof d === "number" ? d : d.getTime();
+  let hit = ZONE_FMT[0];
+  for (const z of ZONE_FMT) if (t >= z.from) hit = z;
+  return hit;
+}
+
+export const fmtTime = (d: Date | number) => zoneAt(d).time.format(d);
+export const fmtDay = (d: Date | number) => zoneAt(d).day.format(d);
+/** Short zone label (ET, CT, MT, PT) for a moment in the plan. */
+export const zoneAbbr = (d: Date | number) => zoneAt(d).abbr;
+/** YYYY-MM-DD in the plan's local zone. */
+export const dateKey = (d: Date | number) => zoneAt(d).dateKey.format(d);
 
 /** Sunrise and sunset (NOAA approximation) for a date key at a location. */
 export function sunTimes(dayKey: string, pos: LatLng): { rise: Date; set: Date } {

@@ -29,6 +29,11 @@ const PATHS = {
   wave: "M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
   shuffle: "M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
+  chat: "M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12ZM9 11h.01M12.5 11h.01M16 11h.01",
+  send: "M4 12 20 4l-6 16-3-7-7-1Z",
+  close: "M6 6l12 12M18 6 6 18",
+  undo: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
+  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.500 15.5 6 18",
 } as const;
 
 export type IconName = keyof typeof PATHS;
