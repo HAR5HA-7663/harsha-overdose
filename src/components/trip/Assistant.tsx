@@ -267,7 +267,7 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
         <header className="flex items-center gap-2 border-b border-(--t-border) px-4 py-2.5">
           <div className="min-w-0 flex-1">
             <p className="font-display text-[17px] leading-tight">Trip assistant</p>
-            <p className="truncate text-[12px] text-(--t-faint)">{pos ? "Using your live location" : "No GPS: going by the schedule"} · ${cost.toFixed(2)} used on this phone</p>
+            <p className="truncate text-[12px] text-(--t-faint)">{pos ? "Live location" : "No GPS, using schedule"} · ${cost.toFixed(2)} spent</p>
           </div>
           <button
             type="button"
@@ -300,7 +300,7 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
               onChange={(e) => setPassDraft(e.target.value)}
               autoComplete="off"
               aria-label="Trip passcode"
-              className="mt-3 h-12 w-full rounded-xl border border-(--t-border-strong) bg-(--t-surface-1) px-3 text-[16px] text-(--t-ink) outline-none focus-visible:border-(--t-accent)"
+              className="mt-3 h-12 w-full rounded-xl border border-(--t-border-strong) bg-(--t-surface-1) px-3 text-[16px] text-(--t-ink) outline-none! focus-visible:border-(--t-accent)"
             />
             <button type="submit" disabled={!passDraft.trim()} className="mt-3 min-h-12 w-full rounded-xl bg-(--t-accent) text-[15px] font-medium text-(--t-accent-ink) transition-opacity duration-(--m-control) disabled:opacity-50">
               Unlock
@@ -310,7 +310,15 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
 
         <div ref={listRef} className="trip-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {msgs.length === 0 && pass ? (
-            <p className="pt-6 text-center text-[13px] text-(--t-faint)">Ask about the road, the weather, food, hotels or what to see. It can also change the itinerary for you.</p>
+            <div className="flex min-h-full flex-col justify-end gap-2 pb-1">
+              <p className="pb-2 text-[14px] leading-snug text-(--t-muted)">Ask about the road, weather, food, hotels or what to see. I can also change the itinerary for you.</p>
+              {CHIPS.map((c) => (
+                <button key={c} type="button" disabled={busy} onClick={() => void ask("chat", c)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-(--t-border) bg-(--t-surface-2) px-4 text-left text-[15px] text-(--t-ink) transition-colors duration-(--m-control) hover:border-(--t-border-strong) active:bg-(--t-surface-3) disabled:opacity-50">
+                  {c}
+                  <Icon name="chevron" className="text-(--t-faint)" />
+                </button>
+              ))}
+            </div>
           ) : null}
           {msgs.map((m) =>
             m.role === "user" ? (
@@ -344,7 +352,7 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
 
         {pass ? (
           <div className="border-t border-(--t-border) px-4 pt-2.5 pb-[max(12px,env(safe-area-inset-bottom))]">
-            <div className="trip-scroll -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2.5">
+            <div className={`trip-noscrollbar -mx-4 gap-1.5 overflow-x-auto px-4 pb-2.5 ${msgs.length ? "flex" : "hidden"}`}>
               {CHIPS.map((c) => (
                 <button key={c} type="button" disabled={busy} onClick={() => void ask("chat", c)} className="min-h-10 shrink-0 rounded-full border border-(--t-border-strong) px-3.5 text-[13px] whitespace-nowrap text-(--t-muted) transition-colors duration-(--m-control) hover:text-(--t-ink) disabled:opacity-50">
                   {c}
@@ -360,7 +368,7 @@ export default function Assistant({ now, pos, day, g }: { now: number; pos: LatL
                 aria-label="Message the trip assistant"
                 maxLength={2000}
                 enterKeyHint="send"
-                className="h-12 min-w-0 flex-1 rounded-xl border border-(--t-border-strong) bg-(--t-surface-2) px-3.5 text-[16px] text-(--t-ink) outline-none placeholder:text-(--t-faint) focus-visible:border-(--t-accent)"
+                className="h-12 min-w-0 flex-1 rounded-xl border border-(--t-border-strong) bg-(--t-surface-2) px-3.5 text-[16px] text-(--t-ink) outline-none! placeholder:text-(--t-faint) focus-visible:border-(--t-accent)"
               />
               {busy ? (
                 <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Stop" className="grid size-12 shrink-0 place-items-center rounded-xl border border-(--t-border-strong) text-(--t-ink)">

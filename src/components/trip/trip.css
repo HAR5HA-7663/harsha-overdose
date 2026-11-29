@@ -34,7 +34,7 @@
 
   --z-map-ui: 500;
   --z-sheet: 600;
-  --z-assistant: 700;
+  --z-assistant: 2000;
 
   background: var(--t-bg);
   color: var(--t-ink);
@@ -179,3 +179,9 @@
   .trip-assistant { transition: opacity var(--m-control) linear, visibility 0s linear var(--m-control); transform: none; }
   .trip-assistant[data-state="open"] { transition: opacity var(--m-control) linear, visibility 0s; }
 }
+
+/* Keep the map library's own stacking (panes, attribution) inside the map, so sheets cover it. */
+.trip-map { isolation: isolate; }
+
+.trip-noscrollbar { scrollbar-width: none; }
+.trip-noscrollbar::-webkit-scrollbar { display: none; }
