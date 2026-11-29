@@ -39,23 +39,23 @@ PLACES = {
     "vantage": ("Vantage · Columbia River", 46.9450, -119.9880, 3000, "Vantage, WA", "PT"),
     "ellensburg": ("Ellensburg", 46.9965, -120.5478, 6000, "Ellensburg, WA", "PT"),
     "snofalls": ("Snoqualmie Falls", 47.5417, -121.8377, 1200, "Snoqualmie Falls, WA", "PT"),
-    "redmond": ("Redmond", 47.6740, -122.1215, 6000, "Redmond, WA", "PT"),
+    "redmond": ("The Onyx · Redmond", 47.6535, -122.1320, 500, "The Onyx Apartments, 4850 156th Ave NE, Redmond, WA", "PT"),
 }
 IDS = list(PLACES)
 
 HOTEL = "Hotel not booked yet: pick one near the interstate with free, well-lit parking"
 
-def S(id, kind, title, place, dwell, pri, minimum, todo, tips=None, daylight=False, short=None, open_=False, backup=None):
-    return dict(id=id, kind=kind, title=title, place=place, dwell=dwell, pri=pri, min=minimum, todo=todo, tips=tips or [], daylight=daylight, short=short, open=open_, backup=backup)
+def S(id, kind, title, place, dwell, pri, minimum, todo, tips=None, daylight=False, short=None, open_=False, backup=None, deadline=None):
+    return dict(id=id, kind=kind, title=title, place=place, dwell=dwell, pri=pri, min=minimum, todo=todo, tips=tips or [], daylight=daylight, short=short, open=open_, backup=backup, deadline=deadline)
 
 def D(title, todo):
     return dict(drive=True, title=title, todo=todo)
 
 # Each day: id, label, date, theme, local start "HH:MM", sequence of stops with the drive that leads to each.
 DAYS = [
-    dict(id="d1", label="Thu", date="2026-12-03", theme="Ship the boxes · Drive to Chicago · Night with Radha", start="09:00", seq=[
+    dict(id="d1", label="Fri", date="2026-12-04", theme="Ship the boxes · Drive to Chicago · Night with Radha", start="09:00", seq=[
         S("ups", "home", "Drop the boxes at UPS", "home", 75, "must", 30,
-          ["Every box and wrapped suitcase labelled, old barcodes covered", "Each piece 50 lb or under", "Get a drop-off receipt with every tracking number", "They should reach Redmond around Dec 9"]),
+          ["Every box and wrapped suitcase labelled, old barcodes covered", "Each piece 50 lb or under", "Get a drop-off receipt with every tracking number", "They should reach Redmond around Dec 10, the day after you move in"]),
         S("rollout", "home", "Roll out", "home", 15, "must", 0,
           ["Full tank, washer fluid topped up, tire pressure checked", "Ice scraper, blankets, water and snacks in the cabin", "Perfumes and the other no-ship items in the car", "Phone mount, charger, offline maps downloaded", "Apartment locked, keys handed over"],
           ["Rolling by 10:30 gets you into Chicago before the evening rush."]),
@@ -66,7 +66,7 @@ DAYS = [
           ["Dinner together, Devon Ave if everyone is up for it", "Park off-street if you can, the car is fully loaded", "Early night: tomorrow is the longest day, alarm for 5:15"],
           ["Bring the valuables and the perfume bag inside overnight."], open_=True),
     ]),
-    dict(id="d2", label="Fri", date="2026-12-04", theme="Chicago · Waterloo lunch · Sioux Falls", start="06:00", seq=[
+    dict(id="d2", label="Sat", date="2026-12-05", theme="Chicago · Waterloo lunch · Sioux Falls", start="06:00", seq=[
         S("leave-chi", "stay", "Up and out of Chicago", "chicago", 15, "must", 5,
           ["Coffee and breakfast to go", "Tank full before leaving the city", "On the road by 6:15 to beat the rush"]),
         D("Drive west · I-90, US-20", ["About 3 hr to the Mississippi", "Illinois tollway: pay by plate online within 14 days"]),
@@ -83,7 +83,7 @@ DAYS = [
         S("siouxfalls", "stay", "Night in Sioux Falls", "siouxfalls", 0, "must", 0,
           [HOTEL, "Dinner near the hotel", "Check the South Dakota 511 road report for tomorrow", "Alarm for 6:00, rolling at 7:00"], open_=True),
     ]),
-    dict(id="d3", label="Sat", date="2026-12-05", theme="Corn Palace · Badlands · Mount Rushmore at dusk", start="06:45", seq=[
+    dict(id="d3", label="Sun", date="2026-12-06", theme="Corn Palace · Badlands · Mount Rushmore at dusk", start="06:45", seq=[
         S("leave-sf", "stay", "Check out · Sioux Falls", "siouxfalls", 15, "must", 5,
           ["Breakfast at the hotel", "Full tank", "Rolling at 7:00 sharp: daylight is short today"]),
         D("I-90 west", ["About 1 hr 10 min to Mitchell"]),
@@ -108,7 +108,7 @@ DAYS = [
         S("rapidcity", "stay", "Night in Rapid City", "rapidcity", 0, "must", 0,
           [HOTEL, "Fuel up tonight", "Check Wyoming and Montana 511 for tomorrow", "Alarm for 5:45, rolling at 6:45"], open_=True),
     ]),
-    dict(id="d4", label="Sun", date="2026-12-06", theme="Devils Tower · Little Bighorn · Bozeman", start="06:30", seq=[
+    dict(id="d4", label="Mon", date="2026-12-07", theme="Devils Tower · Little Bighorn · Bozeman", start="06:30", seq=[
         S("leave-rc", "stay", "Check out · Rapid City", "rapidcity", 15, "must", 5,
           ["Breakfast at the hotel", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"]),
         D("I-90 west into Wyoming", ["About 1 hr 45 min to Devils Tower via US-14"]),
@@ -128,7 +128,7 @@ DAYS = [
         S("bozeman", "stay", "Night in Bozeman", "bozeman", 0, "must", 0,
           [HOTEL, "Dinner downtown on Main Street", "Check the Homestake and Lookout Pass cameras tonight", "Alarm for 6:45, rolling at 8:00"], open_=True),
     ]),
-    dict(id="d5", label="Mon", date="2026-12-07", theme="Mountain passes · Missoula · Lake Coeur d'Alene", start="07:45", seq=[
+    dict(id="d5", label="Tue", date="2026-12-08", theme="Mountain passes · Missoula · Lake Coeur d'Alene", start="07:45", seq=[
         S("leave-bzn", "stay", "Check out · Bozeman", "bozeman", 15, "must", 5,
           ["Breakfast, full tank", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"]),
         D("I-90 west over Homestake Pass", ["About 1 hr 20 min to Butte", "Homestake Pass (6,300 ft) just before Butte is the first real mountain pass"]),
@@ -139,11 +139,11 @@ DAYS = [
         S("cda-lake", "visit", "Lake Coeur d'Alene boardwalk", "cda", 60, "nice", 20,
           ["Walk the floating boardwalk at the resort", "Tubbs Hill shoreline trail if there is light left", "Sunset is before 4:00 here"], daylight=True, short="Boardwalk only"),
         S("cda", "stay", "Night in Coeur d'Alene", "cda", 0, "must", 0,
-          [HOTEL, "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 6:45, rolling at 8:00"], open_=True),
+          [HOTEL, "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 6:15, rolling at 7:30"], open_=True),
     ]),
-    dict(id="d6", label="Tue", date="2026-12-08", theme="Columbia River · Snoqualmie Pass · Redmond", start="07:45", seq=[
+    dict(id="d6", label="Wed", date="2026-12-09", theme="Columbia River · Snoqualmie Pass · Keys by 5 pm", start="07:15", seq=[
         S("leave-cda", "stay", "Check out · Coeur d'Alene", "cda", 15, "must", 5,
-          ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 8:00"]),
+          ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 7:30: the leasing office closes at 5:00 today"]),
         D("I-90 west into Washington", ["About 35 min to Spokane"]),
         S("spokane", "food", "Chains or gas · Spokane", "spokane", 15, "optional", 0,
           ["Only needed if Snoqualmie Pass is posted chains required", "Walmart, AutoZone and O'Reilly are all near I-90"]),
@@ -156,9 +156,13 @@ DAYS = [
         D("I-90 over Snoqualmie Pass", ["About 1 hr 30 min", "Snoqualmie Pass (3,000 ft) is the last pass of the trip", "Exit 25 for the falls"]),
         S("snofalls", "visit", "Snoqualmie Falls", "snofalls", 40, "nice", 15,
           ["Upper viewpoint is 2 minutes from the lot", "268 ft falls, loudest in winter"], daylight=True, short="Upper viewpoint only"),
-        D("Into Redmond", ["About 25 min"]),
-        S("redmond", "stay", "Redmond · you made it", "redmond", 0, "must", 0,
-          ["Hotel for tonight is not booked yet", "Keys tomorrow, Dec 9: call the Onyx office first, open 10 to 5", "Bring both photo IDs, proof of renters insurance and the cashier's check", "The UPS boxes should arrive Dec 9"], open_=True),
+        D("Into Redmond", ["About 30 min", "Straight to the leasing office"]),
+        S("keys", "stay", "Pick up the keys · Onyx office", "redmond", 30, "must", 15,
+          ["Office closes at 5:00 pm: be at the desk by 4:45", "Both photo IDs, proof of renters insurance, cashier's check", "Ask where your assigned parking space is", "Get the mailbox key and the package locker code"],
+          ["Running late? Call the office from the road, (425) 882-2551, before 4:30.", "If the pass or traffic makes 5:00 impossible, skip Snoqualmie Falls and the Vantage stop."],
+          deadline="16:45", short="Keys and signatures only"),
+        S("redmond", "home", "Home · you made it", "redmond", 0, "must", 0,
+          ["Carry the valuables and the perfume bag up first", "Power is on in your name (PSE): check the breakers if lights are off", "The UPS boxes arrive tomorrow, Dec 10", "Dinner out or delivered: you have earned it"], open_=True),
     ]),
 ]
 
@@ -177,8 +181,10 @@ PREP = [
     "Ice scraper, blankets, water, snacks and a flashlight in the car",
     "Offline maps downloaded for South Dakota, Wyoming, Montana and Idaho",
     "511 apps for SD, WY, MT, ID and the WSDOT app installed",
-    "Hotels booked for Sioux Falls, Rapid City, Bozeman, Coeur d'Alene and Redmond",
+    "Hotels booked for Sioux Falls, Rapid City, Bozeman and Coeur d'Alene",
     "Tell Radha and the Waterloo friend your arrival times",
+    "Cashier's check, both photo IDs and proof of renters insurance packed where you can reach them",
+    "Call the Onyx office on Dec 8 to confirm key pickup for Dec 9 before 5 pm",
 ]
 
 
@@ -279,6 +285,9 @@ for day in DAYS:
             flex["open"] = True
         if s["short"]:
             flex["shortNote"] = s["short"]
+        if s["deadline"]:
+            dh, dm = map(int, s["deadline"].split(":"))
+            flex["deadline"] = iso(datetime(y, mo, d, dh, dm, tzinfo=timezone.utc) - timedelta(hours=OFF[z]), z)
         row = dict(id=s["id"], day=day["id"], kind=s["kind"], title=s["title"], place=s["place"], start=iso(start, z), end=iso(end, z), flex=flex, todo=s["todo"])
         if s["tips"]:
             row["tips"] = s["tips"]
@@ -298,7 +307,7 @@ def ts(v):
     return json.dumps(v, ensure_ascii=False)
 
 L = []
-L.append("// Michigan to Redmond drive, Dec 3-8 2026. Generated by scripts/gen-trip.py (python3 scripts/gen-trip.py src/data); times carry each stop's own UTC offset.")
+L.append("// Michigan to Redmond drive, Dec 4-9 2026. Generated by scripts/gen-trip.py (python3 scripts/gen-trip.py src/data); times carry each stop's own UTC offset.")
 L.append("")
 L.append("""export type LatLng = [number, number];
 
@@ -357,7 +366,7 @@ export type Flex = {
 };
 
 export const TRIP_NAME = "Michigan to Redmond";
-export const TRIP_DATES = "Dec 3 to 8";
+export const TRIP_DATES = "Dec 4 to 9";
 
 /** The drive crosses four time zones. Times show in the zone the plan is in at that moment. */
 export const ZONES: { from: string; tz: string; abbr: string }[] = [""")
@@ -392,7 +401,7 @@ for r in stops_ts:
     if "flex" in r:
         f = r["flex"]
         fp = [f'min: {f["min"]}', f'priority: {ts(f["priority"])}']
-        for k in ("notBefore", "shortNote"):
+        for k in ("notBefore", "deadline", "shortNote"):
             if k in f:
                 fp.append(f"{k}: {ts(f[k])}")
         for k in ("daylight", "open"):
