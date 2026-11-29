@@ -139,12 +139,12 @@ DAYS = [
         S("cda-lake", "visit", "Lake Coeur d'Alene boardwalk", "cda", 60, "nice", 20,
           ["Walk the floating boardwalk at the resort", "Tubbs Hill shoreline trail if there is light left", "Sunset is before 4:00 here"], daylight=True, short="Boardwalk only"),
         S("cda", "stay", "Night in Coeur d'Alene", "cda", 0, "must", 0,
-          [HOTEL, "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 6:15, rolling at 7:30"], open_=True),
+          [HOTEL, "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 5:45, rolling at 6:45"], open_=True),
     ]),
-    dict(id="d6", label="Wed", date="2026-12-09", theme="Columbia River · Snoqualmie Pass · Keys by 5 pm", start="07:15", seq=[
+    dict(id="d6", label="Wed", date="2026-12-09", theme="Columbia River · Snoqualmie Pass · Keys by 2:30", start="06:30", seq=[
         S("leave-cda", "stay", "Check out · Coeur d'Alene", "cda", 15, "must", 5,
-          ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 7:30: the leasing office closes at 5:00 today"]),
-        D("I-90 west into Washington", ["About 35 min to Spokane"]),
+          ["Breakfast, full tank", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"]),
+        D("I-90 west into Washington", ["About 35 min to Spokane", "First half hour is before sunrise: watch for ice on bridges"]),
         S("spokane", "food", "Chains or gas · Spokane", "spokane", 15, "optional", 0,
           ["Only needed if Snoqualmie Pass is posted chains required", "Walmart, AutoZone and O'Reilly are all near I-90"]),
         D("I-90 across eastern Washington", ["About 2 hr 15 min of open farmland"]),
