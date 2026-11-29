@@ -16,7 +16,7 @@ import { Icon } from "./primitives";
 type Msg = { id: string; role: "user" | "assistant"; text: string; auto?: boolean; edits?: number; undone?: boolean; error?: boolean };
 
 const K = { pass: "trip-wa-2026:pass", chat: "trip-wa-2026:chat", live: "trip-wa-2026:live", cost: "trip-wa-2026:cost" };
-const CHIPS = ["How is the road ahead?", "Where should we take a break?", "Indian food near us", "Cheap, reliable hotel for tonight", "Anything worth seeing nearby?"];
+const CHIPS = ["How is the road ahead?", "Where should we take a break?", "Where should we eat next?", "Cheap, reliable hotel for tonight", "Anything worth seeing nearby?"];
 const BRIEF_EVERY_MS = 30 * 60000;
 const BRIEF_MIN_MOVE_M = 32000; // ~20 mi
 const BRIEF_MAX_WAIT_MS = 75 * 60000;

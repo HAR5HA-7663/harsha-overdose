@@ -150,6 +150,8 @@ export async function routeOutlook(day: DayId, from: LatLng | null, nowMs: numbe
 
 const PLACE_FILTERS: Record<string, string[]> = {
   indian_food: ['nwr["amenity"~"restaurant|fast_food"]["cuisine"~"indian|nepalese|pakistani",i]'],
+  mexican_food: ['nwr["amenity"~"restaurant|fast_food"]["cuisine"~"mexican|tex-mex|burrito|taco",i]', 'nwr["amenity"~"restaurant|fast_food"]["brand"~"Chipotle|Taco Bell|Qdoba",i]'],
+  chicken: ['nwr["amenity"~"restaurant|fast_food"]["cuisine"~"chicken|peri|kebab|mediterranean|halal",i]'],
   vegetarian_food: ['nwr["amenity"~"restaurant|fast_food|cafe"]["diet:vegetarian"~"yes|only"]', 'nwr["amenity"~"restaurant|fast_food"]["cuisine"~"vegetarian|vegan|indian|mediterranean|thai",i]'],
   restaurant: ['nwr["amenity"="restaurant"]'],
   fast_food: ['nwr["amenity"="fast_food"]'],
