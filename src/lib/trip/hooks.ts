@@ -230,3 +230,80 @@ export function usePrefersReducedMotion(): boolean {
     () => false,
   );
 }
+
+/* ---------- Where we are: travellers share, family watches ---------- */
+
+const PASS_KEY = "trip-wa-2026:pass";
+const VIEW_KEY = "trip-wa-2026:view";
+
+function stored(key: string): string {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? ((JSON.parse(v) as string) ?? "") : "";
+  } catch {
+    return "";
+  }
+}
+
+/** Post this phone's position (only once the trip passcode is entered): at most every 4 minutes, or after ~1 mile. */
+export function useShareLocation(pos: LatLng | null, accuracy: number) {
+  const lat = pos ? Number(pos[0].toFixed(4)) : null;
+  const lng = pos ? Number(pos[1].toFixed(4)) : null;
+  useEffect(() => {
+    if (lat === null || lng === null) return;
+    const pass = stored(PASS_KEY);
+    if (!pass) return;
+    const w = window as unknown as { __tripShared?: { t: number; lat: number; lng: number } };
+    const last = w.__tripShared;
+    const moved = last ? Math.hypot((lat - last.lat) * 111000, (lng - last.lng) * 78000) : Infinity;
+    if (last && Date.now() - last.t < 240000 && moved < 1600) return;
+    w.__tripShared = { t: Date.now(), lat, lng };
+    fetch("/api/trip/where", { method: "POST", headers: { "Content-Type": "application/json", "x-trip-pass": pass }, body: JSON.stringify({ pos: [lat, lng], accuracy }), keepalive: true }).catch(() => undefined);
+  }, [lat, lng, accuracy]);
+}
+
+export type Seen = { pos: LatLng; accuracy: number | null; at: number };
+
+/** The read-only view code, taken once from a ?family=CODE link and remembered on that device. */
+export function readViewCode(): string {
+  try {
+    const q = new URLSearchParams(window.location.search).get("family");
+    if (q) {
+      localStorage.setItem(VIEW_KEY, JSON.stringify(q));
+      return q;
+    }
+  } catch {
+    /* ignore */
+  }
+  return stored(VIEW_KEY);
+}
+
+/** Family view: poll where the travellers were last seen. */
+export function useLastSeen(code: string): { seen: Seen | null; state: "off" | "loading" | "ok" | "denied" | "error" } {
+  const [res, setRes] = useState<{ seen: Seen | null; state: "loading" | "ok" | "denied" | "error" }>({ seen: null, state: "loading" });
+  useEffect(() => {
+    if (!code) return;
+    let alive = true;
+    const pull = () => {
+      if (document.visibilityState !== "visible") return;
+      fetch("/api/trip/where", { headers: { "x-trip-view": code }, cache: "no-store" })
+        .then(async (r) => {
+          if (!alive) return;
+          if (r.status === 401) return setRes((p) => ({ seen: p.seen, state: "denied" }));
+          if (!r.ok) return setRes((p) => ({ seen: p.seen, state: "error" }));
+          const j = (await r.json()) as { where: Seen | null };
+          setRes({ seen: j.where, state: "ok" });
+        })
+        .catch(() => alive && setRes((p) => ({ seen: p.seen, state: "error" })));
+    };
+    pull();
+    const id = window.setInterval(pull, 60000);
+    document.addEventListener("visibilitychange", pull);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", pull);
+    };
+  }, [code]);
+  return code ? res : { seen: null, state: "off" };
+}

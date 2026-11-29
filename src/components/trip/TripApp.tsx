@@ -8,7 +8,7 @@ import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/
 import type { ItemStatus, PlanItem } from "@/lib/trip/replan";
 import { dateKey, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes, zoneAbbr } from "@/lib/trip/geo";
 import { getPlaces, getStops, useItinerary } from "@/lib/trip/store";
-import { useChecklist, useGeolocation, useLiveRoute, useNow, usePrefersReducedMotion, useWeather, type GeoState } from "@/lib/trip/hooks";
+import { readViewCode, useChecklist, useGeolocation, useLastSeen, useLiveRoute, useNow, usePrefersReducedMotion, useShareLocation, useWeather, type GeoState, type Seen } from "@/lib/trip/hooks";
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
 import Assistant from "./Assistant";
 import type { MapStyle, MapUser } from "./TripMap";
@@ -74,15 +74,21 @@ export default function TripApp() {
   const reducedMotion = usePrefersReducedMotion();
   const now = useNow(sim.on ? sim.t : null);
 
-  // Real GPS unless rehearsing with a pinned place.
-  const useGps = !sim.on || (sim.gps && !sim.at);
+  // Family view (opened from a ?family=CODE link): follow the travellers' last shared position, not this device's GPS.
+  const [viewCode] = useState(readViewCode);
+  const family = useLastSeen(sim.on ? "" : viewCode);
+  const watching = family.state !== "off";
+
+  // Real GPS unless rehearsing with a pinned place or watching from afar.
+  const useGps = !watching && (!sim.on || (sim.gps && !sim.at));
   const geo = useGeolocation(useGps);
   const itinerary = useItinerary();
-  const simPos = sim.on && sim.at ? getPlaces().find((p) => p.id === sim.at)?.pos ?? null : null;
+  const simPos = sim.on && sim.at ? getPlaces().find((p) => p.id === sim.at)?.pos ?? null : watching ? family.seen?.pos ?? null : null;
   const live0 = useGps && !simPos && geo.state.status === "live" ? geo.state : null;
   const uLat = simPos?.[0] ?? live0?.pos[0] ?? null;
   const uLng = simPos?.[1] ?? live0?.pos[1] ?? null;
-  const uAcc = simPos ? 25 : live0?.accuracy ?? 0;
+  const uAcc = simPos ? (watching ? family.seen?.accuracy ?? 25 : 25) : live0?.accuracy ?? 0;
+  useShareLocation(live0 && !sim.on ? live0.pos : null, live0?.accuracy ?? 0);
   const uHead = simPos ? null : live0?.heading ?? null;
   const user: MapUser = useMemo(
     () => (uLat !== null && uLng !== null ? { pos: [uLat, uLng], accuracy: uAcc, heading: uHead } : null),
@@ -144,7 +150,7 @@ export default function TripApp() {
           onPick={pick}
           onUserPan={() => setFollow(false)}
         />
-        <MapChrome now={now} weather={weather} sunset={sun.set} />
+        <MapChrome now={now} weather={weather} sunset={sun.set} seen={watching ? { state: family.state, at: family.seen?.at ?? null } : null} />
         <div className="absolute right-3 bottom-7 z-(--z-map-ui) flex flex-col gap-2 lg:bottom-4">
           <MapButton label={mapStyle === "satellite" ? "Switch to dark map" : "Switch to satellite"} icon="layers" onClick={() => setMapStyle(mapStyle === "satellite" ? "dark" : "satellite")} />
           <MapButton label="Show this day's route" icon="route" onClick={() => { setFollow(false); setFitSignal((n) => n + 1); }} />
@@ -172,19 +178,28 @@ export default function TripApp() {
         {/* Room for the floating Ask button. */}
         <div className="h-20" aria-hidden />
       </section>
-      <Assistant now={now} pos={user?.pos ?? null} day={autoDay} g={g} />
+      {watching ? null : <Assistant now={now} pos={user?.pos ?? null} day={autoDay} g={g} />}
     </div>
   );
 }
 
 /* ---------- Map chrome: title, clock, weather ---------- */
 
-function MapChrome({ now, weather, sunset }: { now: number; weather: ReturnType<typeof useWeather>; sunset: Date }) {
+function seenLabel(now: number, seen: { state: string; at: number | null }): string {
+  if (seen.state === "denied") return "This family link is not valid";
+  if (seen.at === null) return seen.state === "loading" ? "Finding them…" : "No location shared yet";
+  const min = Math.max(0, Math.round((now - seen.at) / 60000));
+  const ago = min < 1 ? "just now" : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} hr ${min % 60} min ago` : `${Math.floor(min / 1440)} d ago`;
+  return `Last seen ${fmtDay(seen.at)} ${fmtTime(seen.at)} ${zoneAbbr(seen.at)} · ${ago}`;
+}
+
+function MapChrome({ now, weather, sunset, seen }: { now: number; weather: ReturnType<typeof useWeather>; sunset: Date; seen: { state: string; at: Seen["at"] | null } | null }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-(--z-map-ui) flex items-start justify-between gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
       <div className="pointer-events-auto rounded-2xl border border-(--t-border) bg-(--t-surface-1) px-3.5 py-2 shadow-lg">
         <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-accent) uppercase">{TRIP_NAME}</p>
         <p className="font-display text-[17px] leading-tight">{TRIP_DATES}</p>
+        {seen ? <p className="mt-1 max-w-[52vw] text-[12px] leading-snug text-(--t-user) lg:max-w-none">{seenLabel(now, seen)}</p> : null}
       </div>
       <div className="pointer-events-auto flex flex-col items-end gap-1.5">
         <div className="flex h-9 items-center gap-1.5 rounded-full border border-(--t-border) bg-(--t-surface-1) px-3 text-[13px] font-medium tabular-nums shadow-lg">
