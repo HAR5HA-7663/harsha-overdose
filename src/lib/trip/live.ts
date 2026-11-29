@@ -160,6 +160,7 @@ const PLACE_FILTERS: Record<string, string[]> = {
   rest_area: ['nwr["highway"~"rest_area|services"]'],
   hotel: ['nwr["tourism"~"hotel|motel"]'],
   attraction: ['nwr["tourism"~"attraction|viewpoint|museum|gallery"]', 'nwr["historic"~"monument|memorial|ruins|battlefield"]["name"]', 'nwr["natural"~"waterfall|hot_spring|cave_entrance"]["name"]', 'nwr["leisure"="nature_reserve"]["name"]', 'nwr["boundary"="national_park"]["name"]'],
+  indian_grocery: ['nwr["shop"~"supermarket|convenience|grocery|spices|greengrocer"]["name"~"india|indian|desi|patel|apna|bombay|namaste|spice|asian|international|halal",i]', 'nwr["shop"]["cuisine"~"indian|asian",i]', 'nwr["shop"]["origin"~"india|asia",i]'],
   grocery: ['nwr["shop"~"supermarket|convenience"]'],
   auto_parts: ['nwr["shop"~"car_parts|tyres"]'],
 };
