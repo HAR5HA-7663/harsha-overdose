@@ -1,0 +1,146 @@
+{
+ "chicago": {
+  "src": "/trip/photos/chicago.jpg",
+  "w": 960,
+  "h": 679,
+  "by": "John Picken, Georgfotoart",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Chicago_River_ferry_b.jpg"
+ },
+ "dubuque": {
+  "src": "/trip/photos/dubuque.jpg",
+  "w": 960,
+  "h": 485,
+  "by": "Dirk",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dubuque_Iowa_Julien_Dubuque_Bridge.jpg"
+ },
+ "cornpalace": {
+  "src": "/trip/photos/cornpalace.jpg",
+  "w": 960,
+  "h": 558,
+  "by": "Self-created photograph by Jonathunder",
+  "license": "GFDL",
+  "page": "https://en.wikipedia.org/wiki/File:CornPalace.jpg"
+ },
+ "siouxfalls": {
+  "src": "/trip/photos/siouxfalls.jpg",
+  "w": 960,
+  "h": 720,
+  "by": "Richard N Horne",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Falls_Park,_Sioux_Falls,_South_Dakota.jpg"
+ },
+ "badlands": {
+  "src": "/trip/photos/badlands.jpg",
+  "w": 960,
+  "h": 640,
+  "by": "Martin Kraft",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:MK00609_Badlands.jpg"
+ },
+ "wall": {
+  "src": "/trip/photos/wall.jpg",
+  "w": 960,
+  "h": 720,
+  "by": "BakedintheHole",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Wall_Drug_Ext._Day.jpg"
+ },
+ "rushmore": {
+  "src": "/trip/photos/rushmore.jpg",
+  "w": 960,
+  "h": 653,
+  "by": "Thomas Wolf, www.foto-tw.de",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Mount_Rushmore_detail_view_(100MP).jpg"
+ },
+ "rapidcity": {
+  "src": "/trip/photos/rapidcity.jpg",
+  "w": 960,
+  "h": 540,
+  "by": "WeaponizingArchitecture",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Rapid_City_Skyline_(2022).jpg"
+ },
+ "devils": {
+  "src": "/trip/photos/devils.jpg",
+  "w": 960,
+  "h": 634,
+  "by": "James St. John",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Columnar-jointed_porphyritic_phonolite_(Eocene,_49_Ma;_Devils_Tower,_Wyoming,_USA)_48.jpg"
+ },
+ "lbh": {
+  "src": "/trip/photos/lbh.jpg",
+  "w": 960,
+  "h": 643,
+  "by": "Durwood Brandon",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Little_Bighorn_memorial_obelisk.jpg"
+ },
+ "bozeman": {
+  "src": "/trip/photos/bozeman.jpg",
+  "w": 960,
+  "h": 720,
+  "by": "Chris06",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Main_St,_Bozeman,_Montana_(1).JPG"
+ },
+ "butte": {
+  "src": "/trip/photos/butte.jpg",
+  "w": 960,
+  "h": 612,
+  "by": "WikiCapa",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Butte_uptown.jpg"
+ },
+ "missoula": {
+  "src": "/trip/photos/missoula.jpg",
+  "w": 960,
+  "h": 576,
+  "by": "Quintin Soloviev",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Missoula,_Montana.jpg"
+ },
+ "cda": {
+  "src": "/trip/photos/cda.jpg",
+  "w": 960,
+  "h": 720,
+  "by": "Jamidwyer",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lakecoeurdalenebig.jpg"
+ },
+ "vantage": {
+  "src": "/trip/photos/vantage.jpg",
+  "w": 960,
+  "h": 540,
+  "by": "Atanamir",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vantage_Bridge_Scenic_View.jpg"
+ },
+ "snofalls": {
+  "src": "/trip/photos/snofalls.jpg",
+  "w": 960,
+  "h": 640,
+  "by": "Meher Anand Kasam",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Snoqualmie_Falls,_Snoqualmie,_WA.jpeg"
+ },
+ "redmond": {
+  "src": "/trip/photos/redmond.jpg",
+  "w": 960,
+  "h": 540,
+  "by": "Spicypepper999",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Redmond_aerial,_April_2023.png"
+ },
+ "dignity": {
+  "src": "/trip/photos/dignity.jpg",
+  "w": 576,
+  "h": 720,
+  "by": "Funknendai",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dignity_Of_Earth_and_Sky_Statue_by_Dale_Lamphere.jpg"
+ }
+}

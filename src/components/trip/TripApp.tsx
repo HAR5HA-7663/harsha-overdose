@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DAYS, STOPS, TRIP_DATES, TRIP_END, TRIP_NAME, type DayId, type LatLng, type Stop } from "@/data/trip";
 import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/trip/engine";
@@ -11,6 +12,7 @@ import { useChecklist, useGeolocation, useLiveRoute, useNow, usePrefersReducedMo
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
 import Assistant from "./Assistant";
 import type { MapStyle, MapUser } from "./TripMap";
+import photos from "@/data/trip-photos.json";
 import "./trip.css";
 
 const TripMap = dynamic(() => import("./TripMap"), {
@@ -449,6 +451,13 @@ function PaceMeter({ g }: { g: Guidance }) {
   );
 }
 
+/* ---------- Stop photos ---------- */
+
+type Photo = { src: string; w: number; h: number; by: string; license: string; page: string };
+const PHOTOS = photos as Record<string, Photo>;
+/** A picture of where the stop is, so a late crew can judge what is worth keeping. Morning check-outs don't need one. */
+const photoFor = (s: Stop): Photo | undefined => (s.kind === "drive" || s.id.startsWith("leave-") ? undefined : PHOTOS[s.place.id]);
+
 /* ---------- Day tabs ---------- */
 
 function DayTabs({ day, onPick }: { day: DayId; onPick: (d: DayId) => void }) {
@@ -524,6 +533,7 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow }: { st
         const last = i === stops.length - 1;
         const gone = item?.status === "dropped" || item?.status === "missed";
         const retimed = item && !gone && Math.abs(item.shiftMin) >= 5 && !s.flex?.open;
+        const photo = photoFor(s);
         return (
           <li key={s.id} id={`stop-${s.id}`} className={`relative grid grid-cols-[56px_28px_minmax(0,1fr)] gap-x-2 scroll-mt-28 transition-opacity duration-(--m-surface) ${gone ? "opacity-55" : ""}`}>
             <span className="pt-3 text-right text-[12px] leading-tight tabular-nums">
@@ -560,11 +570,24 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow }: { st
                   </span>
                   {item ? <PlanBadge item={item} /> : null}
                 </span>
+                {photo && !open ? <Image src={photo.src} alt="" width={96} height={96} sizes="48px" className={`size-12 shrink-0 rounded-lg object-cover ${gone || (state === "done" && !item) ? "opacity-50" : ""}`} /> : null}
                 <span className={`text-[11px] font-medium tracking-wide uppercase ${isTarget ? "text-(--t-accent)" : "text-(--t-faint)"}`}>{isTarget ? (item?.inProgress || state === "now" ? "Now" : "Next") : item ? "" : STATE_LABEL[state]}</span>
                 <Icon name="chevron" className={`text-(--t-faint) transition-transform duration-(--m-control) ${open ? "rotate-90" : ""}`} />
               </button>
               <Collapse open={open} id={`stop-body-${s.id}`}>
                 <div className="pb-3">
+                  {photo ? (
+                    <figure className="mb-3">
+                      <Image src={photo.src} alt={`${s.place.name}`} width={photo.w} height={photo.h} sizes="(min-width: 1024px) 340px, 80vw" className="max-h-64 w-full rounded-xl object-cover" />
+                      <figcaption className="mt-1 text-[11px] text-(--t-faint)">
+                        Photo:{" "}
+                        <a href={photo.page} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                          {photo.by || "Wikimedia Commons"}
+                        </a>
+                        {photo.license ? ` · ${photo.license}` : ""} · Wikimedia Commons
+                      </figcaption>
+                    </figure>
+                  ) : null}
                   {s.booked ? <BookedBadge text={s.booked} className="mb-2" /> : null}
                   <ul className="space-y-1 text-[13px] leading-snug text-(--t-muted)">
                     {s.todo.map((t) => (
