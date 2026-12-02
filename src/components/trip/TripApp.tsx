@@ -6,7 +6,7 @@ import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "re
 import { DAYS, STOPS, TRIP_DATES, TRIP_END, TRIP_NAME, type DayId, type LatLng, type Stop } from "@/data/trip";
 import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/trip/engine";
 import type { ItemStatus, PlanItem } from "@/lib/trip/replan";
-import { dateKey, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes, zoneAbbr } from "@/lib/trip/geo";
+import { dateKey, distanceM, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes, zoneAbbr } from "@/lib/trip/geo";
 import { getPlaces, getStops, useItinerary } from "@/lib/trip/store";
 import { readViewCode, useChecklist, useGeolocation, useLastSeen, useLiveRoute, useNow, usePrefersReducedMotion, useShareLocation, useWeather, type GeoState, type Seen } from "@/lib/trip/hooks";
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
@@ -171,7 +171,7 @@ export default function TripApp() {
         <div className="mx-auto w-10 pt-2.5 lg:hidden" aria-hidden>
           <div className="h-1 rounded-full bg-(--t-border-strong)" />
         </div>
-        <NowCard g={g} geo={geoView} onLocate={geo.start} routeLoading={live.loading} onShow={(id) => pick(id)} />
+        {watching ? <FamilyCard now={now} g={g} seen={family.seen} state={family.state} onShow={pick} /> : <NowCard g={g} geo={geoView} onLocate={geo.start} routeLoading={live.loading} onShow={(id) => pick(id)} />}
         {watching ? null : (
           <div className="px-4 pt-3 lg:px-6">
             <button
@@ -191,7 +191,7 @@ export default function TripApp() {
         )}
         <DayTabs day={day} onPick={(d) => { setPickedDay(d); setFollow(false); setOpenStop(null); }} />
         <SceneSwap sceneKey={day}>
-          <Timeline stops={dayStops} now={now} plan={g.plan.items} targetId={g.target?.id} openId={openStop} onToggle={(id) => setOpenStop((cur) => (cur === id ? null : id))} onShow={pick} onBooking={watching ? undefined : openBookings} />
+          <Timeline stops={dayStops} now={now} plan={g.plan.items} targetId={g.target?.id} openId={openStop} onToggle={(id) => setOpenStop((cur) => (cur === id ? null : id))} onShow={pick} onBooking={watching ? undefined : openBookings} readOnly={watching} />
         </SceneSwap>
         <Collapse open={sim.on}>
           <SimPanel sim={sim} onChange={setSim} />
@@ -245,6 +245,81 @@ function MapChrome({ now, weather, sunset, seen }: { now: number; weather: Retur
           <Icon name="sunset" size={14} className="text-(--t-sand)" />
           <span className="tabular-nums">{fmtTime(sunset)}</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Family card: where they are and what is ahead ---------- */
+
+function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance; seen: Seen | null; state: string; onShow: (id: string) => void }) {
+  const stops = getStops();
+  const near = seen
+    ? getPlaces()
+        .map((p) => ({ p, d: distanceM(seen.pos, p.pos) }))
+        .sort((a, b) => a.d - b.d)[0]
+    : undefined;
+  const nearText = near ? (near.d < Math.max(near.p.radius, 3000) ? `At ${near.p.name}` : `About ${Math.round(near.d / 1609)} mi from ${near.p.name.split(" · ")[0]}`) : null;
+  const ahead = stops.filter((s) => s.kind !== "drive" && new Date(s.end).getTime() > now).slice(0, 6);
+  const nights = DAYS.map((d) => ({ d, s: stops.filter((x) => x.day === d.id && (x.kind === "stay" || x.kind === "home")).at(-1) })).filter((n) => n.s);
+  const start = new Date(STOPS[0].start);
+  const headline = g.phase === "before" ? `Leaving ${fmtDay(start)} ${fmtTime(start)} ${zoneAbbr(start)}` : g.phase === "after" ? "Home in Redmond" : nearText ?? "Location not shared yet";
+  const detail =
+    g.phase === "before"
+      ? `${g.headline} · Farmington Hills to Redmond, 6 days`
+      : g.phase === "after"
+        ? "They made it."
+        : seen
+          ? seenLabel(now, { state, at: seen.at })
+          : "Their phones share the location while the trip page is open.";
+
+  return (
+    <div className="px-4 pt-3 pb-2 lg:px-6 lg:pt-6">
+      <StatusPill tone={g.phase === "during" && seen ? "good" : "info"}>{g.phase === "before" ? "Not on the road yet" : g.phase === "after" ? "Arrived" : seen ? "On the road" : "Waiting for location"}</StatusPill>
+      <h1 className="mt-3 text-[28px] leading-[1.1] tracking-[-0.02em] text-balance">{headline}</h1>
+      <p className="mt-1.5 text-[14px] text-(--t-muted)">{detail}</p>
+
+      {g.phase !== "after" && ahead.length ? (
+        <div className="mt-5">
+          <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Plan ahead</p>
+          <ul className="mt-2 divide-y divide-(--t-border) rounded-2xl border border-(--t-border) bg-(--t-surface-2)">
+            {ahead.map((s, i) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => onShow(s.id)} className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
+                  <Icon name={KIND_ICON[s.kind]} className={i === 0 ? "text-(--t-accent)" : "text-(--t-faint)"} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px]">{s.title}</span>
+                    <span className="block truncate text-[12px] text-(--t-faint)">{s.place.name}</span>
+                  </span>
+                  <span className="shrink-0 text-right text-[12px] text-(--t-muted) tabular-nums">
+                    {fmtDay(new Date(s.start))}
+                    <br />
+                    {fmtTime(new Date(s.start))} {zoneAbbr(new Date(s.start))}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-[11px] text-(--t-faint)">Planned times. Weather and stops can move them.</p>
+        </div>
+      ) : null}
+
+      <div className="mt-5">
+        <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Where they sleep</p>
+        <ul className="mt-2 space-y-1">
+          {nights.map(({ d, s }) => {
+            const past = new Date(s!.end).getTime() < now;
+            return (
+              <li key={d.id}>
+                <button type="button" onClick={() => onShow(s!.id)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left ${past ? "text-(--t-faint)" : ""}`}>
+                  <span className="w-10 shrink-0 text-[12px] text-(--t-faint)">{d.label}</span>
+                  <Icon name={past ? "check" : "bed"} size={14} className={past ? "text-(--t-accent)" : "text-(--t-faint)"} />
+                  <span className="min-w-0 flex-1 truncate text-[14px]">{s!.kind === "home" ? "Home · Redmond" : s!.place.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </div>
   );
@@ -558,7 +633,7 @@ function PlanBadge({ item }: { item: PlanItem }) {
   );
 }
 
-function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBooking }: { stops: Stop[]; now: number; plan: PlanItem[]; targetId?: string; openId: string | null; onToggle: (id: string) => void; onShow: (id: string) => void; onBooking?: (stopId: string) => void }) {
+function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBooking, readOnly = false }: { stops: Stop[]; now: number; plan: PlanItem[]; targetId?: string; openId: string | null; onToggle: (id: string) => void; onShow: (id: string) => void; onBooking?: (stopId: string) => void; readOnly?: boolean }) {
   const byId = new Map(plan.map((i) => [i.stop.id, i]));
   return (
     <ol className="px-4 pt-3 pb-4 lg:px-6">
@@ -626,6 +701,7 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBook
                     </figure>
                   ) : null}
                   {s.booked ? <BookedBadge text={s.booked} className="mb-2" /> : null}
+                  {readOnly ? null : (<>
                   <ul className="space-y-1 text-[13px] leading-snug text-(--t-muted)">
                     {s.todo.map((t) => (
                       <li key={t} className="flex gap-2">
@@ -641,15 +717,18 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBook
                     </p>
                   ))}
                   {s.backup ? <p className="mt-2 text-[12px] text-(--t-warn)">{s.backup}</p> : null}
+                  </>)}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {s.booked && onBooking ? (
                       <Button icon="lock" onClick={() => onBooking(s.id)} className="min-h-10 px-3 text-[13px]">
                         Booking details
                       </Button>
                     ) : null}
-                    <LinkButton icon="nav" href={mapsDirectionsUrl(s.place.nav)} className="min-h-10 px-3 text-[13px]">
-                      Navigate
-                    </LinkButton>
+                    {readOnly ? null : (
+                      <LinkButton icon="nav" href={mapsDirectionsUrl(s.place.nav)} className="min-h-10 px-3 text-[13px]">
+                        Navigate
+                      </LinkButton>
+                    )}
                     <Button icon="pin" variant="ghost" onClick={() => onShow(s.id)} className="min-h-10 px-3 text-[13px]">
                       Show on map
                     </Button>
