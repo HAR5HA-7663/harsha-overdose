@@ -234,7 +234,6 @@ export function usePrefersReducedMotion(): boolean {
 /* ---------- Where we are: travellers share, family watches ---------- */
 
 const PASS_KEY = "trip-wa-2026:pass";
-const VIEW_KEY = "trip-wa-2026:view";
 
 function stored(key: string): string {
   try {
@@ -264,18 +263,15 @@ export function useShareLocation(pos: LatLng | null, accuracy: number) {
 
 export type Seen = { pos: LatLng; accuracy: number | null; at: number };
 
-/** The read-only view code, taken once from a ?family=CODE link and remembered on that device. */
+/** Family view: any /trip?family link opens the read-only "where are they" view (no code needed). */
 export function readViewCode(): string {
   try {
-    const q = new URLSearchParams(window.location.search).get("family");
-    if (q) {
-      localStorage.setItem(VIEW_KEY, JSON.stringify(q));
-      return q;
-    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("family")) return params.get("family") || "open";
   } catch {
     /* ignore */
   }
-  return stored(VIEW_KEY);
+  return "";
 }
 
 /** Family view: poll where the travellers were last seen. */

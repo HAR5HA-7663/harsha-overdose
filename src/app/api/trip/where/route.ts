@@ -1,28 +1,20 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { get, put } from "@vercel/blob";
 import { passOk } from "@/lib/trip/auth";
 
 /**
  * Where the travellers were last seen. Their phones post it (trip passcode);
- * family can read it with a separate read-only view code, which cannot spend
- * assistant credit or change the plan. Only the latest point is kept.
+ * anyone with the /trip?family link can read it. Reading cannot spend assistant
+ * credit or change the plan. Only the latest point is kept.
  */
 
 export const dynamic = "force-dynamic";
 
 const PATH = "trip-wa-2026/where.json";
 
-function viewOk(given: string | null): boolean {
-  const want = process.env.TRIP_VIEW_CODE;
-  if (!want || !given) return false;
-  return timingSafeEqual(createHash("sha256").update(given).digest(), createHash("sha256").update(want).digest());
-}
-
 const ready = () => !!process.env.BLOB_READ_WRITE_TOKEN;
 
-export async function GET(req: Request) {
+export async function GET() {
   if (!ready()) return Response.json({ error: "Not set up." }, { status: 503 });
-  if (!viewOk(req.headers.get("x-trip-view")) && !passOk(req.headers.get("x-trip-pass"))) return Response.json({ error: "Wrong code." }, { status: 401 });
   try {
     const res = await get(PATH, { access: "private", useCache: false });
     if (!res || res.statusCode !== 200) return Response.json({ where: null }, { headers: { "Cache-Control": "no-store" } });
