@@ -62,14 +62,14 @@ export const TRIP_DATES = "Dec 4 to 9";
 /** The drive crosses four time zones. Times show in the zone the plan is in at that moment. */
 export const ZONES: { from: string; tz: string; abbr: string }[] = [
   { from: "", tz: "America/Detroit", abbr: "ET" },
-  { from: "2026-12-04T13:17:00-06:00", tz: "America/Chicago", abbr: "CT" },
+  { from: "2026-12-04T13:15:00-06:00", tz: "America/Chicago", abbr: "CT" },
   { from: "2026-12-06T09:47:00-07:00", tz: "America/Denver", abbr: "MT" },
   { from: "2026-12-08T12:20:00-08:00", tz: "America/Los_Angeles", abbr: "PT" },
 ];
 
 export const DAYS: { id: DayId; label: string; date: string; theme: string; miles: number }[] = [
-  { id: "d1", label: "Fri", date: "2026-12-04", theme: "Drive to Chicago · Night with Radha", miles: 271 },
-  { id: "d2", label: "Sat", date: "2026-12-05", theme: "Chicago · Waterloo lunch · Sioux Falls", miles: 565 },
+  { id: "d1", label: "Fri", date: "2026-12-04", theme: "Drive to Chicago · Night with Radha", miles: 265 },
+  { id: "d2", label: "Sat", date: "2026-12-05", theme: "Chicago · Waterloo lunch · Sioux Falls", miles: 568 },
   { id: "d3", label: "Sun", date: "2026-12-06", theme: "Corn Palace · Badlands · Mount Rushmore at dusk", miles: 427 },
   { id: "d4", label: "Mon", date: "2026-12-07", theme: "Devils Tower · Little Bighorn · Bozeman", miles: 558 },
   { id: "d5", label: "Tue", date: "2026-12-08", theme: "Mountain passes · Missoula · Lake Coeur d'Alene", miles: 368 },
@@ -77,9 +77,9 @@ export const DAYS: { id: DayId; label: string; date: string; theme: string; mile
 ];
 
 const P = {
-  home: { id: "home", name: "Farmington Hills", pos: [42.4853, -83.3772], radius: 4000, nav: "Farmington Hills, MI" },
+  home: { id: "home", name: "Home · Farmington Hills", pos: [42.474, -83.41], radius: 1500, nav: "Farmington Hills, MI" },
   kzoo: { id: "kzoo", name: "Kalamazoo", pos: [42.2445, -85.589], radius: 6000, nav: "Kalamazoo, MI" },
-  chicago: { id: "chicago", name: "Chicago", pos: [41.8781, -87.6298], radius: 20000, nav: "Chicago, IL" },
+  chicago: { id: "chicago", name: "Radha's place · Chicago", pos: [41.833, -87.613], radius: 2000, nav: "Lake Meadows, Chicago, IL" },
   dubuque: { id: "dubuque", name: "Dubuque riverfront", pos: [42.496, -90.66], radius: 2500, nav: "Port of Dubuque, Dubuque, IA" },
   waterloo: { id: "waterloo", name: "Waterloo, Iowa", pos: [42.4928, -92.3426], radius: 9000, nav: "Waterloo, IA" },
   siouxcity: { id: "siouxcity", name: "Sioux City", pos: [42.4963, -96.4049], radius: 7000, nav: "Sioux City, IA" },
@@ -133,12 +133,12 @@ export const STOPS: Stop[] = [
   },
   {
     id: "drive-radha", day: "d1", kind: "drive", title: "I-94 into Chicago", place: P.chicago,
-    start: "2026-12-04T13:05:00-05:00", end: "2026-12-04T14:30:00-06:00",
+    start: "2026-12-04T13:05:00-05:00", end: "2026-12-04T14:25:00-06:00",
     todo: ["Clocks go back an hour at the Indiana line: Central time", "Indiana Toll Road and Skyway tolls: pay by plate online if you have no transponder", "Traffic slows from Gary onward"],
   },
   {
     id: "radha", day: "d1", kind: "stay", title: "Evening with Radha", place: P.chicago,
-    start: "2026-12-04T14:30:00-06:00", end: "2026-12-04T23:00:00-06:00",
+    start: "2026-12-04T14:25:00-06:00", end: "2026-12-04T23:00:00-06:00",
     flex: { min: 0, priority: "must", open: true },
     todo: ["Dinner together, Devon Ave if everyone is up for it", "Park off-street if you can, the car is fully loaded", "Early night: tomorrow is the longest day, alarm for 5:15"],
     tips: ["Bring the valuables and the perfume bag inside overnight."],
@@ -152,47 +152,47 @@ export const STOPS: Stop[] = [
   },
   {
     id: "drive-dubuque", day: "d2", kind: "drive", title: "Drive west · I-90, US-20", place: P.dubuque,
-    start: "2026-12-05T06:15:00-06:00", end: "2026-12-05T09:40:00-06:00",
+    start: "2026-12-05T06:15:00-06:00", end: "2026-12-05T09:45:00-06:00",
     todo: ["About 3 hr to the Mississippi", "Illinois tollway: pay by plate online within 14 days"],
   },
   {
     id: "dubuque", day: "d2", kind: "visit", title: "Mississippi River crossing · Dubuque", place: P.dubuque,
-    start: "2026-12-05T09:40:00-06:00", end: "2026-12-05T09:55:00-06:00",
+    start: "2026-12-05T09:45:00-06:00", end: "2026-12-05T10:00:00-06:00",
     flex: { min: 0, priority: "optional", daylight: true },
     todo: ["Stretch break by the river", "The Julien Dubuque Bridge takes you into Iowa"],
   },
   {
     id: "drive-waterloo", day: "d2", kind: "drive", title: "US-20 across Iowa", place: P.waterloo,
-    start: "2026-12-05T09:55:00-06:00", end: "2026-12-05T11:35:00-06:00",
+    start: "2026-12-05T10:00:00-06:00", end: "2026-12-05T11:40:00-06:00",
     todo: ["About 1.5 hr to Waterloo"],
   },
   {
     id: "waterloo", day: "d2", kind: "food", title: "Lunch with our friend · Waterloo", place: P.waterloo,
-    start: "2026-12-05T11:35:00-06:00", end: "2026-12-05T13:30:00-06:00",
+    start: "2026-12-05T11:40:00-06:00", end: "2026-12-05T13:35:00-06:00",
     flex: { min: 60, priority: "must", shortNote: "One hour, then go" },
     todo: ["Lunch and catch up", "Top up the tank before leaving town"],
     tips: ["Back on the road by 1:30. Leaving after 2:30? Sleep in Sioux City tonight instead."],
   },
   {
     id: "drive-siouxcity", day: "d2", kind: "drive", title: "US-20 west to Sioux City", place: P.siouxcity,
-    start: "2026-12-05T13:30:00-06:00", end: "2026-12-05T17:10:00-06:00",
+    start: "2026-12-05T13:35:00-06:00", end: "2026-12-05T17:15:00-06:00",
     todo: ["About 3.5 hr of open four-lane", "Keep the tank above half, services thin out"],
   },
   {
     id: "siouxcity", day: "d2", kind: "food", title: "Gas + stretch · Sioux City", place: P.siouxcity,
-    start: "2026-12-05T17:10:00-06:00", end: "2026-12-05T17:30:00-06:00",
+    start: "2026-12-05T17:15:00-06:00", end: "2026-12-05T17:35:00-06:00",
     flex: { min: 10, priority: "optional" },
     todo: ["Fuel and a walk", "I-29 north from here"],
     tips: ["Fallback overnight stop if the day ran long."],
   },
   {
     id: "drive-siouxfalls", day: "d2", kind: "drive", title: "I-29 north", place: P.sf_hotel,
-    start: "2026-12-05T17:30:00-06:00", end: "2026-12-05T18:45:00-06:00",
+    start: "2026-12-05T17:35:00-06:00", end: "2026-12-05T18:50:00-06:00",
     todo: ["About 1 hr 15 min, in the dark: flat interstate"],
   },
   {
     id: "siouxfalls", day: "d2", kind: "stay", title: "Night in Sioux Falls", place: P.sf_hotel,
-    start: "2026-12-05T18:45:00-06:00", end: "2026-12-05T23:00:00-06:00",
+    start: "2026-12-05T18:50:00-06:00", end: "2026-12-05T23:00:00-06:00",
     flex: { min: 0, priority: "must", open: true },
     todo: ["My Place Hotel, check-in from 3:00 pm", "At the desk: photo ID and a credit card. Confirmation number and PIN are under Bookings", "Already paid, nothing more to pay at the desk", "Kitchen in the room: easy dinner in", "Check the South Dakota 511 road report for tomorrow", "Alarm for 6:00, rolling at 7:00"],
   },

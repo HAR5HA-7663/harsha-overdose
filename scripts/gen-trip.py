@@ -13,10 +13,12 @@ OFF = {"ET": -5, "CT": -6, "MT": -7, "PT": -8}
 TZNAME = {"ET": "America/Detroit", "CT": "America/Chicago", "MT": "America/Denver", "PT": "America/Los_Angeles"}
 
 # id: (name, lat, lng, radius m, nav string, zone)
+# Home and Radha's place are rounded to ~100 m and use area names: this repo is public.
+# Their exact street addresses come from the private bookings file (places map) after the passcode.
 PLACES = {
-    "home": ("Farmington Hills", 42.4853, -83.3772, 4000, "Farmington Hills, MI", "ET"),
+    "home": ("Home · Farmington Hills", 42.474, -83.410, 1500, "Farmington Hills, MI", "ET"),
     "kzoo": ("Kalamazoo", 42.2445, -85.5890, 6000, "Kalamazoo, MI", "ET"),
-    "chicago": ("Chicago", 41.8781, -87.6298, 20000, "Chicago, IL", "CT"),
+    "chicago": ("Radha's place · Chicago", 41.833, -87.613, 2000, "Lake Meadows, Chicago, IL", "CT"),
     "dubuque": ("Dubuque riverfront", 42.4960, -90.6600, 2500, "Port of Dubuque, Dubuque, IA", "CT"),
     "waterloo": ("Waterloo, Iowa", 42.4928, -92.3426, 9000, "Waterloo, IA", "CT"),
     "siouxcity": ("Sioux City", 42.4963, -96.4049, 7000, "Sioux City, IA", "CT"),

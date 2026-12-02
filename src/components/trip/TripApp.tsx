@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DAYS, STOPS, TRIP_DATES, TRIP_END, TRIP_NAME, type DayId, type LatLng, type Stop } from "@/data/trip";
 import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/trip/engine";
 import type { ItemStatus, PlanItem } from "@/lib/trip/replan";
@@ -12,6 +12,7 @@ import { readViewCode, useChecklist, useGeolocation, useLastSeen, useLiveRoute, 
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
 import Assistant from "./Assistant";
 import Bookings from "./Bookings";
+import { navFor, warmPrivate } from "@/lib/trip/private-places";
 import type { MapStyle, MapUser } from "./TripMap";
 import photos from "@/data/trip-photos.json";
 import "./trip.css";
@@ -118,6 +119,9 @@ export default function TripApp() {
   const [bookings, setBookings] = useState<{ open: boolean; stop: string | null }>({ open: false, stop: null });
   const openBookings = useCallback((stop: string | null) => setBookings({ open: true, stop }), []);
   const closeBookings = useCallback(() => setBookings((b) => ({ ...b, open: false })), []);
+  useEffect(() => {
+    if (!watching) void warmPrivate();
+  }, [watching]);
   const listRef = useRef<HTMLDivElement>(null);
 
   const pick = useCallback((id: string) => {
@@ -305,7 +309,7 @@ function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance;
       ) : null}
 
       <div className="mt-5">
-        <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Where they sleep</p>
+        <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Planned stay</p>
         <ul className="mt-2 space-y-1">
           {nights.map(({ d, s }) => {
             const past = new Date(s!.end).getTime() < now;
@@ -425,7 +429,7 @@ function NowCard({ g, geo, onLocate, routeLoading, onShow }: { g: Guidance; geo:
       <div className={`mt-4 grid gap-2 ${g.nav ? "grid-cols-[1fr_auto]" : "grid-cols-1"}`}>
         {g.nav ? (
           <>
-            <LinkButton variant="primary" icon="nav" href={mapsDirectionsUrl(g.nav.place.nav)} className="min-w-0">
+            <LinkButton variant="primary" icon="nav" href={mapsDirectionsUrl(navFor(g.nav.place))} className="min-w-0">
               <span className="truncate">
                 Navigate to {g.nav.place.name.split(" · ")[0]}
               </span>
@@ -725,7 +729,7 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBook
                       </Button>
                     ) : null}
                     {readOnly ? null : (
-                      <LinkButton icon="nav" href={mapsDirectionsUrl(s.place.nav)} className="min-h-10 px-3 text-[13px]">
+                      <LinkButton icon="nav" href={mapsDirectionsUrl(navFor(s.place))} className="min-h-10 px-3 text-[13px]">
                         Navigate
                       </LinkButton>
                     )}
