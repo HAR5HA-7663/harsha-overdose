@@ -39,14 +39,16 @@ PLACES = {
     "vantage": ("Vantage · Columbia River", 46.9450, -119.9880, 3000, "Vantage, WA", "PT"),
     "ellensburg": ("Ellensburg", 46.9965, -120.5478, 6000, "Ellensburg, WA", "PT"),
     "snofalls": ("Snoqualmie Falls", 47.5417, -121.8377, 1200, "Snoqualmie Falls, WA", "PT"),
+    "sf_hotel": ("My Place Hotel · Sioux Falls", 43.5176, -96.7786, 400, "My Place Hotel, 3005 S Carolyn Ave, Sioux Falls, SD 57106", "CT"),
+    "rc_hotel": ("My Place Hotel · Rapid City", 44.1010, -103.1585, 400, "My Place Hotel, 1612 Discovery Cir, Rapid City, SD 57701", "MT"),
+    "bzn_hotel": ("My Place Hotel · Bozeman", 45.7186, -111.0703, 400, "My Place Hotel, 5889 E Valley Center Rd, Bozeman, MT 59718", "MT"),
+    "cda_hotel": ("La Quinta Inn & Suites · Coeur d'Alene", 47.6961, -116.7911, 400, "La Quinta Inn & Suites by Wyndham, 333 W Ironwood Dr, Coeur d'Alene, ID 83814", "PT"),
     "redmond": ("The Onyx · Redmond", 47.6535, -122.1320, 500, "The Onyx Apartments, 4850 156th Ave NE, Redmond, WA", "PT"),
 }
 IDS = list(PLACES)
 
-HOTEL = "Hotel not booked yet: pick one near the interstate with free, well-lit parking"
-
-def S(id, kind, title, place, dwell, pri, minimum, todo, tips=None, daylight=False, short=None, open_=False, backup=None, deadline=None):
-    return dict(id=id, kind=kind, title=title, place=place, dwell=dwell, pri=pri, min=minimum, todo=todo, tips=tips or [], daylight=daylight, short=short, open=open_, backup=backup, deadline=deadline)
+def S(id, kind, title, place, dwell, pri, minimum, todo, tips=None, daylight=False, short=None, open_=False, backup=None, deadline=None, booked=None):
+    return dict(id=id, kind=kind, title=title, place=place, dwell=dwell, pri=pri, min=minimum, todo=todo, tips=tips or [], daylight=daylight, short=short, open=open_, backup=backup, deadline=deadline, booked=booked)
 
 def D(title, todo):
     return dict(drive=True, title=title, todo=todo)
@@ -78,12 +80,12 @@ DAYS = [
         S("siouxcity", "food", "Gas + stretch · Sioux City", "siouxcity", 20, "optional", 10,
           ["Fuel and a walk", "I-29 north from here"], ["Fallback overnight stop if the day ran long."]),
         D("I-29 north", ["About 1 hr 15 min, in the dark: flat interstate"]),
-        S("siouxfalls", "stay", "Night in Sioux Falls", "siouxfalls", 0, "must", 0,
-          [HOTEL, "Dinner near the hotel", "Check the South Dakota 511 road report for tomorrow", "Alarm for 6:00, rolling at 7:00"], open_=True),
+        S("siouxfalls", "stay", "Night in Sioux Falls", "sf_hotel", 0, "must", 0,
+          ["My Place Hotel, check-in from 3:00 pm", "At the desk: photo ID and a credit card. Confirmation number and PIN are under Bookings", "Already paid, nothing more to pay at the desk", "Kitchen in the room: easy dinner in", "Check the South Dakota 511 road report for tomorrow", "Alarm for 6:00, rolling at 7:00"], open_=True, booked="Booked · Booking.com"),
     ]),
     dict(id="d3", label="Sun", date="2026-12-06", theme="Corn Palace · Badlands · Mount Rushmore at dusk", start="06:45", seq=[
-        S("leave-sf", "stay", "Check out · Sioux Falls", "siouxfalls", 15, "must", 5,
-          ["Breakfast at the hotel", "Starbucks drive-thru before the interstate", "Full tank", "Rolling at 7:00 sharp: daylight is short today"]),
+        S("leave-sf", "stay", "Check out · Sioux Falls", "sf_hotel", 15, "must", 5,
+          ["Breakfast in the room: no hotel breakfast here", "Check out by 11:00 am", "Starbucks drive-thru before the interstate", "Full tank", "Rolling at 7:00 sharp: daylight is short today"]),
         D("I-90 west", ["About 1 hr 10 min to Mitchell"]),
         S("cornpalace", "visit", "Corn Palace · Mitchell", "cornpalace", 15, "optional", 0,
           ["Photo of the corn murals on the outside", "Go in only if it is open, winter hours are short"], daylight=True),
@@ -103,12 +105,12 @@ DAYS = [
           ["Get there before sunset (about 4:15) to see it in daylight, then lit up", "Avenue of Flags and the Grand View Terrace", "Parking fee per car, the park pass does not cover it"],
           ["The road back down to Rapid City can be icy after dark. Take it slow."], short="Terrace view only"),
         D("Down to Rapid City", ["About 30 min"]),
-        S("rapidcity", "stay", "Night in Rapid City", "rapidcity", 0, "must", 0,
-          [HOTEL, "Fuel up tonight", "Check Wyoming and Montana 511 for tomorrow", "Alarm for 5:45, rolling at 6:45"], open_=True),
+        S("rapidcity", "stay", "Night in Rapid City", "rc_hotel", 0, "must", 0,
+          ["My Place Hotel, check-in from 3:00 pm", "At the desk: photo ID and a credit card. Confirmation number and PIN are under Bookings", "Already paid, nothing more to pay at the desk", "Kitchen in the room", "Fuel up tonight", "Check Wyoming and Montana 511 for tomorrow", "Alarm for 5:45, rolling at 6:45"], open_=True, booked="Booked · Booking.com"),
     ]),
     dict(id="d4", label="Mon", date="2026-12-07", theme="Devils Tower · Little Bighorn · Bozeman", start="06:30", seq=[
-        S("leave-rc", "stay", "Check out · Rapid City", "rapidcity", 15, "must", 5,
-          ["Breakfast at the hotel", "Starbucks drive-thru before the interstate: the next one is hours away", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"]),
+        S("leave-rc", "stay", "Check out · Rapid City", "rc_hotel", 15, "must", 5,
+          ["Breakfast in the room: no hotel breakfast here", "Starbucks drive-thru before the interstate: the next one is hours away", "Full tank and snacks: long empty stretches today", "Rolling at 6:45"]),
         D("I-90 west into Wyoming", ["About 1 hr 45 min to Devils Tower via US-14"]),
         S("devils", "visit", "Devils Tower", "devils", 45, "optional", 0,
           ["Best view is from the visitor center lot", "Tower Trail is 1.3 mi, paved, only if it is not icy", "Prairie dog town by the entrance road"],
@@ -123,12 +125,12 @@ DAYS = [
         D("I-90 west to Billings", ["About 1 hr"]),
         S("billings", "food", "Gas · Billings", "billings", 15, "optional", 0, ["Last big town before Bozeman", "Coffee for the final stretch"]),
         D("I-90 west to Bozeman", ["About 2 hr", "Bozeman Pass comes in the last 15 mi, likely after dark: slow down"]),
-        S("bozeman", "stay", "Night in Bozeman", "bozeman", 0, "must", 0,
-          [HOTEL, "Dinner downtown on Main Street", "Check the Homestake and Lookout Pass cameras tonight", "Alarm for 6:45, rolling at 8:00"], open_=True),
+        S("bozeman", "stay", "Night in Bozeman", "bzn_hotel", 0, "must", 0,
+          ["My Place Hotel, check-in from 3:00 pm, near I-90 north of town", "At the desk: photo ID and a credit card. Confirmation number and PIN are under Bookings", "Booking.com charges the card before the stay: nothing to pay at the desk", "Kitchen in the room", "Dinner downtown on Main Street, 10 min away", "Check the Homestake and Lookout Pass cameras tonight", "Alarm for 6:45, rolling at 8:00"], open_=True, booked="Booked · Booking.com"),
     ]),
     dict(id="d5", label="Tue", date="2026-12-08", theme="Mountain passes · Missoula · Lake Coeur d'Alene", start="07:45", seq=[
-        S("leave-bzn", "stay", "Check out · Bozeman", "bozeman", 15, "must", 5,
-          ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"]),
+        S("leave-bzn", "stay", "Check out · Bozeman", "bzn_hotel", 15, "must", 5,
+          ["Breakfast in the room, full tank", "Starbucks drive-thru before the interstate", "Check Montana 511 before you go", "Rolling at 8:00, in daylight for the passes"]),
         D("I-90 west over Homestake Pass", ["About 1 hr 20 min to Butte", "Homestake Pass (6,300 ft) just before Butte is the first real mountain pass"]),
         S("butte", "visit", "Coffee stop · Butte", "butte", 20, "optional", 0, ["Coffee and a stretch", "Historic uptown if you want a quick look"]),
         D("I-90 west to Missoula", ["About 1 hr 45 min down the Clark Fork valley"]),
@@ -136,12 +138,12 @@ DAYS = [
         D("I-90 over Lookout Pass", ["About 2 hr 40 min", "Lookout Pass at the Idaho line, then Fourth of July Pass: both can be snowy", "Clocks go back an hour at the Idaho line: Pacific time"]),
         S("cda-lake", "visit", "Lake Coeur d'Alene boardwalk", "cda", 60, "nice", 20,
           ["Walk the floating boardwalk at the resort", "Tubbs Hill shoreline trail if there is light left", "Sunset is before 4:00 here"], daylight=True, short="Boardwalk only"),
-        S("cda", "stay", "Night in Coeur d'Alene", "cda", 0, "must", 0,
-          [HOTEL, "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 5:45, rolling at 6:45"], open_=True),
+        S("cda", "stay", "Night in Coeur d'Alene", "cda_hotel", 0, "must", 0,
+          ["La Quinta Inn & Suites, check-in from 3:00 pm", "At the desk: photo ID and a credit card for incidentals. Chase Trip ID and stay confirmation are under Bookings", "Room and tax already paid through Chase Travel", "Holiday lights along the lakefront after dark", "Check the WSDOT Snoqualmie Pass page tonight", "Chains required tomorrow? Buy cables or snow socks tonight, or in Spokane in the morning. Tire size 245/60R18", "Alarm for 5:45, rolling at 6:45"], open_=True, booked="Booked · Chase Travel"),
     ]),
     dict(id="d6", label="Wed", date="2026-12-09", theme="Columbia River · Snoqualmie Pass · Keys by 2:30", start="06:30", seq=[
-        S("leave-cda", "stay", "Check out · Coeur d'Alene", "cda", 15, "must", 5,
-          ["Breakfast, full tank", "Starbucks drive-thru before the interstate", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"]),
+        S("leave-cda", "stay", "Check out · Coeur d'Alene", "cda_hotel", 15, "must", 5,
+          ["Free hotel breakfast, full tank", "Starbucks drive-thru before the interstate", "Read the Snoqualmie Pass report again", "Rolling at 6:45 to reach the Onyx office around 2:15. It closes at 5:00"]),
         D("I-90 west into Washington", ["About 35 min to Spokane", "First half hour is before sunrise: watch for ice on bridges"]),
         S("spokane", "food", "Chains or gas · Spokane", "spokane", 15, "optional", 0,
           ["Only needed if Snoqualmie Pass is posted chains required", "Walmart, AutoZone and O'Reilly are all near I-90"]),
@@ -166,11 +168,11 @@ DAYS = [
 
 ROUTE_VIA = {
     "d1": ["home", "kzoo", "chicago"],
-    "d2": ["chicago", "dubuque", "waterloo", "siouxcity", "siouxfalls"],
-    "d3": ["siouxfalls", "cornpalace", "dignity", (43.7930, -101.9060), "badlands", (43.8855, -102.2385), "wall", "rushmore", "rapidcity"],
-    "d4": ["rapidcity", "devils", "sheridan", "lbh", "billings", "bozeman"],
-    "d5": ["bozeman", "butte", "missoula", "cda"],
-    "d6": ["cda", "spokane", "vantage", "ellensburg", "snofalls", "redmond"],
+    "d2": ["chicago", "dubuque", "waterloo", "siouxcity", "sf_hotel"],
+    "d3": ["sf_hotel", "cornpalace", "dignity", (43.7930, -101.9060), "badlands", (43.8855, -102.2385), "wall", "rushmore", "rc_hotel"],
+    "d4": ["rc_hotel", "devils", "sheridan", "lbh", "billings", "bzn_hotel"],
+    "d5": ["bzn_hotel", "butte", "missoula", "cda", "cda_hotel"],
+    "d6": ["cda_hotel", "spokane", "vantage", "ellensburg", "snofalls", "redmond"],
 }
 
 PREP = [
@@ -178,7 +180,7 @@ PREP = [
     "Ice scraper, blankets, water, snacks and a flashlight in the car",
     "Offline maps downloaded for South Dakota, Wyoming, Montana and Idaho",
     "511 apps for SD, WY, MT, ID and the WSDOT app installed",
-    "Hotels booked for Sioux Falls, Rapid City, Bozeman and Coeur d'Alene",
+    "All four hotels booked: confirmations and PINs are under Bookings",
     "Tell Radha and the Waterloo friend your arrival times",
     "Cashier's check, both photo IDs and proof of renters insurance packed where you can reach them",
     "Call the Onyx office on Dec 8 to confirm key pickup for Dec 9 before 5 pm",
@@ -290,6 +292,8 @@ for day in DAYS:
             row["tips"] = s["tips"]
         if s["backup"]:
             row["backup"] = s["backup"]
+        if s["booked"]:
+            row["booked"] = s["booked"]
         stops_ts.append(row)
         summary.append(f"{day['id']} {iso(start, z)[11:16]} {z} -> {iso(end, z)[11:16]}  {s['title']}")
         t = end

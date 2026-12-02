@@ -11,6 +11,7 @@ import { getPlaces, getStops, useItinerary } from "@/lib/trip/store";
 import { readViewCode, useChecklist, useGeolocation, useLastSeen, useLiveRoute, useNow, usePrefersReducedMotion, useShareLocation, useWeather, type GeoState, type Seen } from "@/lib/trip/hooks";
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
 import Assistant from "./Assistant";
+import Bookings from "./Bookings";
 import type { MapStyle, MapUser } from "./TripMap";
 import photos from "@/data/trip-photos.json";
 import "./trip.css";
@@ -114,6 +115,9 @@ export default function TripApp() {
   const [follow, setFollow] = useState(true);
   const [fitSignal, setFitSignal] = useState(0);
   const [openStop, setOpenStop] = useState<string | null>(null);
+  const [bookings, setBookings] = useState<{ open: boolean; stop: string | null }>({ open: false, stop: null });
+  const openBookings = useCallback((stop: string | null) => setBookings({ open: true, stop }), []);
+  const closeBookings = useCallback(() => setBookings((b) => ({ ...b, open: false })), []);
   const listRef = useRef<HTMLDivElement>(null);
 
   const pick = useCallback((id: string) => {
@@ -168,9 +172,26 @@ export default function TripApp() {
           <div className="h-1 rounded-full bg-(--t-border-strong)" />
         </div>
         <NowCard g={g} geo={geoView} onLocate={geo.start} routeLoading={live.loading} onShow={(id) => pick(id)} />
+        {watching ? null : (
+          <div className="px-4 pt-3 lg:px-6">
+            <button
+              type="button"
+              onClick={() => openBookings(null)}
+              className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-(--t-border) bg-(--t-surface-2) px-3.5 py-2.5 text-left transition-colors duration-(--m-control) hover:border-(--t-border-strong)"
+            >
+              <Icon name="bed" size={20} className="text-(--t-pos)" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] text-(--t-ink)">Hotel bookings</span>
+                <span className="block truncate text-[12px] text-(--t-faint)">All 4 nights booked · confirmations, PINs, what to show</span>
+              </span>
+              <Icon name="lock" size={14} className="text-(--t-faint)" />
+              <Icon name="chevron" className="text-(--t-faint)" />
+            </button>
+          </div>
+        )}
         <DayTabs day={day} onPick={(d) => { setPickedDay(d); setFollow(false); setOpenStop(null); }} />
         <SceneSwap sceneKey={day}>
-          <Timeline stops={dayStops} now={now} plan={g.plan.items} targetId={g.target?.id} openId={openStop} onToggle={(id) => setOpenStop((cur) => (cur === id ? null : id))} onShow={pick} />
+          <Timeline stops={dayStops} now={now} plan={g.plan.items} targetId={g.target?.id} openId={openStop} onToggle={(id) => setOpenStop((cur) => (cur === id ? null : id))} onShow={pick} onBooking={watching ? undefined : openBookings} />
         </SceneSwap>
         <Collapse open={sim.on}>
           <SimPanel sim={sim} onChange={setSim} />
@@ -179,6 +200,7 @@ export default function TripApp() {
         <div className="h-20" aria-hidden />
       </section>
       {watching ? null : <Assistant now={now} pos={user?.pos ?? null} day={autoDay} g={g} />}
+      {watching ? null : <Bookings open={bookings.open} focusStop={bookings.stop} onClose={closeBookings} />}
     </div>
   );
 }
@@ -536,7 +558,7 @@ function PlanBadge({ item }: { item: PlanItem }) {
   );
 }
 
-function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow }: { stops: Stop[]; now: number; plan: PlanItem[]; targetId?: string; openId: string | null; onToggle: (id: string) => void; onShow: (id: string) => void }) {
+function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow, onBooking }: { stops: Stop[]; now: number; plan: PlanItem[]; targetId?: string; openId: string | null; onToggle: (id: string) => void; onShow: (id: string) => void; onBooking?: (stopId: string) => void }) {
   const byId = new Map(plan.map((i) => [i.stop.id, i]));
   return (
     <ol className="px-4 pt-3 pb-4 lg:px-6">
@@ -619,7 +641,12 @@ function Timeline({ stops, now, plan, targetId, openId, onToggle, onShow }: { st
                     </p>
                   ))}
                   {s.backup ? <p className="mt-2 text-[12px] text-(--t-warn)">{s.backup}</p> : null}
-                  <div className="mt-3 flex gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {s.booked && onBooking ? (
+                      <Button icon="lock" onClick={() => onBooking(s.id)} className="min-h-10 px-3 text-[13px]">
+                        Booking details
+                      </Button>
+                    ) : null}
                     <LinkButton icon="nav" href={mapsDirectionsUrl(s.place.nav)} className="min-h-10 px-3 text-[13px]">
                       Navigate
                     </LinkButton>
