@@ -137,7 +137,7 @@ export const STOPS: Stop[] = [
     todo: ["Clocks go back an hour at the Indiana line: Central time", "Indiana Toll Road and Skyway tolls: pay by plate online if you have no transponder", "Traffic slows from Gary onward"],
   },
   {
-    id: "radha", day: "d1", kind: "stay", title: "Evening with Radha", place: P.chicago,
+    id: "radha", day: "d1", kind: "stay", title: "Lake Meadows [Radha]", place: P.chicago,
     start: "2026-12-04T14:25:00-06:00", end: "2026-12-04T23:00:00-06:00",
     flex: { min: 0, priority: "must", open: true },
     todo: ["Dinner together, Devon Ave if everyone is up for it", "Park off-street if you can, the car is fully loaded", "Early night: tomorrow is the longest day, alarm for 5:15"],

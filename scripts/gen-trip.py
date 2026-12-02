@@ -64,7 +64,7 @@ DAYS = [
         D("Drive west · I-94", ["About 2 hr to Kalamazoo"]),
         S("kzoo", "food", "Lunch + gas · Kalamazoo", "kzoo", 30, "optional", 10, ["Quick lunch and a fill-up", "Halfway to Chicago"], short="Gas only"),
         D("I-94 into Chicago", ["Clocks go back an hour at the Indiana line: Central time", "Indiana Toll Road and Skyway tolls: pay by plate online if you have no transponder", "Traffic slows from Gary onward"]),
-        S("radha", "stay", "Evening with Radha", "chicago", 0, "must", 0,
+        S("radha", "stay", "Lake Meadows [Radha]", "chicago", 0, "must", 0,
           ["Dinner together, Devon Ave if everyone is up for it", "Park off-street if you can, the car is fully loaded", "Early night: tomorrow is the longest day, alarm for 5:15"],
           ["Bring the valuables and the perfume bag inside overnight."], open_=True),
     ]),
