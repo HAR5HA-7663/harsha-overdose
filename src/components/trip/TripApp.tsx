@@ -8,6 +8,8 @@ import { dayForTime, guide, stopState, stopsForDay, type Guidance } from "@/lib/
 import type { ItemStatus, PlanItem } from "@/lib/trip/replan";
 import { dateKey, distanceM, fmtDay, fmtTime, mapsDirectionsUrl, sunTimes, zoneAbbr } from "@/lib/trip/geo";
 import { getPlaces, getStops, useItinerary } from "@/lib/trip/store";
+import { useDayLines } from "@/lib/trip/day-lines";
+import { buildTrack, progressFrom, type Progress } from "@/lib/trip/progress";
 import { readViewCode, useChecklist, useGeolocation, useLastSeen, useLiveRoute, useNow, usePrefersReducedMotion, useShareLocation, useWeather, type GeoState, type Seen } from "@/lib/trip/hooks";
 import { Button, Collapse, Icon, KIND_ICON, LinkButton, MapButton, SceneSwap, StatusPill } from "./primitives";
 import Assistant from "./Assistant";
@@ -110,7 +112,14 @@ export default function TripApp() {
   const day = pickedDay ?? autoDay;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- itinerary is the store version: recompute when stops change
   const dayStops = useMemo(() => stopsForDay(day), [day, itinerary]);
-  const doneIds = dayStops.filter((s) => stopState(s, now) === "done").map((s) => s.id).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- same: the store version
+  const allStops = useMemo(() => getStops(), [itinerary]);
+  const lines = useDayLines(allStops);
+  // Family view: progress comes from where they actually are, not from the clock.
+  const track = useMemo(() => buildTrack(lines), [lines]);
+  const seenPos = watching ? family.seen?.pos ?? null : null;
+  const progress = useMemo(() => (seenPos ? progressFrom(track, allStops, seenPos, autoDay) : null), [track, allStops, seenPos, autoDay]);
+  const doneIds = dayStops.filter((s) => (progress ? progress.passed.has(s.id) : stopState(s, now) === "done")).map((s) => s.id).join(",");
 
   const [mapStyle, setMapStyle] = useMapStyle();
   const [follow, setFollow] = useState(true);
@@ -146,6 +155,7 @@ export default function TripApp() {
         <TripMap
           day={day}
           stops={dayStops}
+          lines={lines}
           targetId={g.target?.id}
           doneIds={doneIds}
           user={user}
@@ -175,7 +185,7 @@ export default function TripApp() {
         <div className="mx-auto w-10 pt-2.5 lg:hidden" aria-hidden>
           <div className="h-1 rounded-full bg-(--t-border-strong)" />
         </div>
-        {watching ? <FamilyCard now={now} g={g} seen={family.seen} state={family.state} onShow={pick} /> : <NowCard g={g} geo={geoView} onLocate={geo.start} routeLoading={live.loading} onShow={(id) => pick(id)} />}
+        {watching ? <FamilyCard now={now} g={g} seen={family.seen} state={family.state} progress={progress} onShow={pick} /> : <NowCard g={g} geo={geoView} onLocate={geo.start} routeLoading={live.loading} onShow={(id) => pick(id)} />}
         {watching ? null : (
           <div className="px-4 pt-3 lg:px-6">
             <button
@@ -256,7 +266,7 @@ function MapChrome({ now, weather, sunset, seen }: { now: number; weather: Retur
 
 /* ---------- Family card: where they are and what is ahead ---------- */
 
-function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance; seen: Seen | null; state: string; onShow: (id: string) => void }) {
+function FamilyCard({ now, g, seen, state, progress, onShow }: { now: number; g: Guidance; seen: Seen | null; state: string; progress: Progress | null; onShow: (id: string) => void }) {
   const stops = getStops();
   const near = seen
     ? getPlaces()
@@ -264,30 +274,38 @@ function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance;
         .sort((a, b) => a.d - b.d)[0]
     : undefined;
   const nearText = near ? (near.d < Math.max(near.p.radius, 3000) ? `At ${near.p.name}` : `About ${Math.round(near.d / 1609)} mi from ${near.p.name.split(" · ")[0]}`) : null;
-  const ahead = stops.filter((s) => s.kind !== "drive" && new Date(s.end).getTime() > now).slice(0, 6);
+  // With a real position, "ahead" is what is still in front of them on the road; without one, fall back to the schedule.
+  const ahead = progress
+    ? progress.ahead.slice(0, 6).map((a) => ({ stop: a.stop, miles: a.miles, etaMin: a.etaMin }))
+    : stops.filter((s) => s.kind !== "drive" && new Date(s.end).getTime() > now).slice(0, 6).map((s) => ({ stop: s, miles: null, etaMin: null }));
+  const next = progress?.ahead[0];
   const nights = DAYS.map((d) => ({ d, s: stops.filter((x) => x.day === d.id && (x.kind === "stay" || x.kind === "home")).at(-1) })).filter((n) => n.s);
   const start = new Date(STOPS[0].start);
-  const headline = g.phase === "before" ? `Leaving ${fmtDay(start)} ${fmtTime(start)} ${zoneAbbr(start)}` : g.phase === "after" ? "Home in Redmond" : nearText ?? "Location not shared yet";
+  const staleMin = seen ? Math.round((now - seen.at) / 60000) : null;
+  const stale = staleMin !== null && staleMin > 20;
+  const onRoad = g.phase === "during" || (!!seen && g.phase === "before" && seen.at > start.getTime() - 3 * 3600000);
+  const headline = g.phase === "after" ? "Home in Redmond" : seen && onRoad ? nearText ?? "On the road" : g.phase === "before" ? `Leaving ${fmtDay(start)} ${fmtTime(start)} ${zoneAbbr(start)}` : "Location not shared yet";
   const detail =
-    g.phase === "before"
-      ? `${g.headline} · Farmington Hills to Redmond, 6 days`
-      : g.phase === "after"
-        ? "They made it."
-        : seen
-          ? seenLabel(now, { state, at: seen.at })
-          : "Their phones share the location while the trip page is open.";
+    g.phase === "after"
+      ? "They made it."
+      : seen && onRoad
+        ? `${next ? `Heading to ${next.stop.title}, about ${Math.round(next.miles)} mi · ` : ""}${seenLabel(now, { state, at: seen.at })}`
+        : g.phase === "before"
+          ? `${g.headline} · Farmington Hills to Redmond, 6 days`
+          : "Their phones share the location while the trip page or the tracking app is running.";
 
   return (
     <div className="px-4 pt-3 pb-2 lg:px-6 lg:pt-6">
-      <StatusPill tone={g.phase === "during" && seen ? "good" : "info"}>{g.phase === "before" ? "Not on the road yet" : g.phase === "after" ? "Arrived" : seen ? "On the road" : "Waiting for location"}</StatusPill>
+      <StatusPill tone={onRoad && seen && !stale ? "good" : "info"}>{g.phase === "after" ? "Arrived" : seen && onRoad ? (stale ? "Last known location" : "On the road · live") : g.phase === "before" ? "Not on the road yet" : "Waiting for location"}</StatusPill>
       <h1 className="mt-3 text-[28px] leading-[1.1] tracking-[-0.02em] text-balance">{headline}</h1>
       <p className="mt-1.5 text-[14px] text-(--t-muted)">{detail}</p>
+      {stale && g.phase !== "after" ? <p className="mt-1.5 text-[12px] text-(--t-faint)">No update for a while: usually no signal, or the phone is saving battery. It moves again when their phone reports in.</p> : null}
 
       {g.phase !== "after" && ahead.length ? (
         <div className="mt-5">
-          <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Plan ahead</p>
+          <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">{progress ? "Ahead of them" : "Plan ahead"}</p>
           <ul className="mt-2 divide-y divide-(--t-border) rounded-2xl border border-(--t-border) bg-(--t-surface-2)">
-            {ahead.map((s, i) => (
+            {ahead.map(({ stop: s, miles, etaMin }, i) => (
               <li key={s.id}>
                 <button type="button" onClick={() => onShow(s.id)} className="flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left">
                   <Icon name={KIND_ICON[s.kind]} className={i === 0 ? "text-(--t-accent)" : "text-(--t-faint)"} />
@@ -296,15 +314,24 @@ function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance;
                     <span className="block truncate text-[12px] text-(--t-faint)">{s.place.name}</span>
                   </span>
                   <span className="shrink-0 text-right text-[12px] text-(--t-muted) tabular-nums">
-                    {fmtDay(new Date(s.start))}
-                    <br />
-                    {fmtTime(new Date(s.start))} {zoneAbbr(new Date(s.start))}
+                    {miles !== null && etaMin !== null ? (
+                      <>
+                        {Math.round(miles)} mi
+                        <br />~{etaMin < 60 ? `${Math.max(5, Math.round(etaMin / 5) * 5)} min` : `${Math.floor(etaMin / 60)} hr ${Math.round((etaMin % 60) / 5) * 5} min`}
+                      </>
+                    ) : (
+                      <>
+                        {fmtDay(new Date(s.start))}
+                        <br />
+                        {fmtTime(new Date(s.start))} {zoneAbbr(new Date(s.start))}
+                      </>
+                    )}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          <p className="mt-1.5 text-[11px] text-(--t-faint)">Planned times. Weather and stops can move them.</p>
+          <p className="mt-1.5 text-[11px] text-(--t-faint)">{progress ? "Road miles from their last location and rough driving time, not counting stops." : "Planned times. Weather and stops can move them."}</p>
         </div>
       ) : null}
 
@@ -312,7 +339,7 @@ function FamilyCard({ now, g, seen, state, onShow }: { now: number; g: Guidance;
         <p className="text-[11px] font-medium tracking-[0.14em] text-(--t-faint) uppercase">Planned stay</p>
         <ul className="mt-2 space-y-1">
           {nights.map(({ d, s }) => {
-            const past = new Date(s!.end).getTime() < now;
+            const past = progress ? progress.passed.has(s!.id) : new Date(s!.end).getTime() < now;
             return (
               <li key={d.id}>
                 <button type="button" onClick={() => onShow(s!.id)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left ${past ? "text-(--t-faint)" : ""}`}>

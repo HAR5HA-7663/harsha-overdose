@@ -6,9 +6,9 @@ import "leaflet/dist/leaflet.css";
 import routes from "@/data/trip-routes.json";
 import { DAYS, STOPS, type DayId, type LatLng, type Stop } from "@/data/trip";
 
-/** One road line per day, keyed by day id. */
-const DAY_LINE = routes as unknown as Record<DayId, LatLng[]>;
-const ALL_POINTS: LatLng[] = DAYS.flatMap((d) => DAY_LINE[d.id]);
+/** The planned road line per day; only used for the first whole-trip view. */
+const PLANNED_LINE = routes as unknown as Record<DayId, LatLng[]>;
+const ALL_POINTS: LatLng[] = DAYS.flatMap((d) => PLANNED_LINE[d.id]);
 
 const hike = STOPS.find((s) => s.kind === "hike");
 const HIKE_PATH: LatLng[] = hike?.checkpoints?.map((c) => c.pos) ?? [];
@@ -47,6 +47,8 @@ export type MapUser = { pos: LatLng; accuracy: number; heading: number | null } 
 type Props = {
   day: DayId;
   stops: Stop[];
+  /** Road line per day, following the live itinerary. */
+  lines: Record<DayId, LatLng[]>;
   targetId?: string;
   doneIds: string;
   user: MapUser;
@@ -70,7 +72,7 @@ function drawIn(poly: L.Polyline) {
   el.addEventListener("animationend", () => el.classList.remove("trip-route-draw"), { once: true });
 }
 
-export default function TripMap({ day, stops, targetId, doneIds, user, beam, focus, follow, fitSignal, reducedMotion, mapStyle, onPick, onUserPan }: Props) {
+export default function TripMap({ day, stops, lines, targetId, doneIds, user, beam, focus, follow, fitSignal, reducedMotion, mapStyle, onPick, onUserPan }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const routeLayer = useRef<L.LayerGroup | null>(null);
@@ -84,10 +86,13 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
   const pickRef = useRef(onPick);
   const panRef = useRef(onUserPan);
 
+  const linesRef = useRef(lines);
+
   useEffect(() => {
     pickRef.current = onPick;
     panRef.current = onUserPan;
-  }, [onPick, onUserPan]);
+    linesRef.current = lines;
+  }, [onPick, onUserPan, lines]);
 
   // Create the map once.
   useEffect(() => {
@@ -128,15 +133,15 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
     layer.clearLayers();
     for (const d of DAYS) {
       if (d.id === day) continue;
-      L.polyline(DAY_LINE[d.id], { color: DIM, opacity: 0.35, weight: 3, interactive: false }).addTo(layer);
+      L.polyline(lines[d.id], { color: DIM, opacity: 0.35, weight: 3, interactive: false }).addTo(layer);
     }
     // Day routes stay SVG for the one-time draw-in; everything else goes on the canvas.
     const svg = svgRenderer.current ?? (svgRenderer.current = L.svg());
     const drawn: L.Polyline[] = [];
-    drawn.push(L.polyline(DAY_LINE[day], { className: "trip-route-day", weight: 5, lineCap: "round", interactive: false, renderer: svg }).addTo(layer));
+    drawn.push(L.polyline(lines[day], { className: "trip-route-day", weight: 5, lineCap: "round", interactive: false, renderer: svg }).addTo(layer));
     if (hike && day === hike.day) drawn.push(L.polyline(HIKE_PATH, { className: "trip-route-hike", weight: 4, interactive: false, renderer: svg }).addTo(layer));
     if (!reducedMotion) drawn.forEach(drawIn);
-  }, [day, reducedMotion]);
+  }, [day, lines, reducedMotion]);
 
   // Stop pins (rebuilt only when what they show changes).
   useEffect(() => {
@@ -173,7 +178,7 @@ export default function TripMap({ day, stops, targetId, doneIds, user, beam, foc
   useEffect(() => {
     const m = map.current;
     if (!m) return;
-    m.flyToBounds(L.latLngBounds(DAY_LINE[day]), { ...FRAME, duration: reducedMotion ? 0 : 1.1, animate: !reducedMotion });
+    m.flyToBounds(L.latLngBounds(linesRef.current[day]), { ...FRAME, duration: reducedMotion ? 0 : 1.1, animate: !reducedMotion });
   }, [day, fitSignal, reducedMotion]);
 
   // You: dot, accuracy ring, heading cone.

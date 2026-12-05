@@ -113,6 +113,17 @@ function build(list: Edit[], version: number): Snapshot {
       stops.splice(at + 1, 0, stop);
     }
   }
+  // A drive leads to the stop after it. When an edit removes or adds stops, point each
+  // drive at whatever now follows it, so its target, ETA and Navigate button stay right.
+  if (list.length) {
+    // Removing a stop leaves two drives back to back: keep only the second.
+    stops = stops.filter((s, i) => !(s.kind === "drive" && stops[i + 1]?.kind === "drive" && stops[i + 1].day === s.day));
+    stops = stops.map((s, i) => {
+      if (s.kind !== "drive") return s;
+      const next = stops.slice(i + 1).find((x) => x.kind !== "drive");
+      return next && next.day === s.day && next.place.id !== s.place.id ? { ...s, place: next.place } : s;
+    });
+  }
   const seen = new Set<string>();
   const places: Place[] = [];
   for (const p of [...PLACES, ...stops.map((s) => s.place)]) {
