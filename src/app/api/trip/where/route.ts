@@ -1,4 +1,4 @@
-import { get, put } from "@vercel/blob";
+import { getCache } from "@vercel/functions";
 import { passOk } from "@/lib/trip/auth";
 
 /**
@@ -6,24 +6,37 @@ import { passOk } from "@/lib/trip/auth";
  * - the trip page itself, while it is open on their phone (x-trip-pass header);
  * - the OwnTracks app in HTTP mode, which keeps reporting with the screen off
  *   (HTTP Basic auth, any username, the trip passcode as the password).
- * Anyone with the /trip?family link can read it. Only the latest point is kept.
+ * Anyone with the /trip?family link can read it. Only the latest point is kept,
+ * in Vercel's runtime cache: OwnTracks reports every few seconds while moving,
+ * which used up the Blob store's monthly operations in hours (it was suspended 12-05).
  */
 
 export const dynamic = "force-dynamic";
 
-const PATH = "trip-wa-2026/where.json";
+const KEY = "trip-wa-2026:where";
+const TTL = 14 * 86400;
+/** Keep at most one stored point per this many ms (per server instance): plenty for a map that refreshes every minute. */
+const MIN_GAP = 45000;
 
-const ready = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+type Where = { pos: [number, number]; accuracy: number | null; at: number; src: "app" | "page" };
+let lastWrite = 0;
+let held: Where | null = null;
+
+const cache = () => getCache({ namespace: "trip" });
+
+async function readWhere(): Promise<Where | null> {
+  try {
+    const stored = (await cache().get(KEY)) as Where | null;
+    return stored && (!held || stored.at >= held.at) ? stored : held;
+  } catch {
+    return held;
+  }
+}
 
 export async function GET() {
-  if (!ready()) return Response.json({ error: "Not set up." }, { status: 503 });
-  try {
-    const res = await get(PATH, { access: "private", useCache: false });
-    if (!res || res.statusCode !== 200) return Response.json({ where: null }, { headers: { "Cache-Control": "no-store" } });
-    return new Response(`{"where":${await new Response(res.stream).text()}}`, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-  } catch {
-    return Response.json({ error: "Could not read the location." }, { status: 502 });
-  }
+  const where = await readWhere();
+  // A short CDN cache: every family phone polling still costs one function call per 20 s at most.
+  return Response.json({ where }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=20" } });
 }
 
 /** The passcode from the page header, or the password of an HTTP Basic login (OwnTracks). */
@@ -44,7 +57,6 @@ function passFrom(req: Request): string | null {
 const okNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
 export async function POST(req: Request) {
-  if (!ready()) return Response.json({ error: "Not set up." }, { status: 503 });
   if (!passOk(passFrom(req))) return Response.json({ error: "Wrong passcode." }, { status: 401, headers: { "WWW-Authenticate": 'Basic realm="trip"' } });
   let b: Record<string, unknown>;
   try {
@@ -61,20 +73,18 @@ export async function POST(req: Request) {
   if (!Array.isArray(pos) || pos.length !== 2 || !pos.every(okNum) || Math.abs(pos[0]) > 90 || Math.abs(pos[1]) > 180) return Response.json({ error: "Bad request." }, { status: 400 });
   // A fix older than the one we hold (OwnTracks resends queued points after a dead zone) must not move them backwards.
   const at = owntracks && okNum(b.tst) ? Math.min(Date.now(), b.tst * 1000) : Date.now();
-  if (owntracks) {
-    try {
-      const cur = await get(PATH, { access: "private", useCache: false });
-      if (cur && cur.statusCode === 200) {
-        const held = JSON.parse(await new Response(cur.stream).text()) as { at?: number };
-        if (okNum(held.at) && held.at >= at) return Response.json([]);
-      }
-    } catch {
-      /* nothing held yet */
-    }
+  const now = Date.now();
+  // Throttle: OwnTracks in Move mode reports every few seconds.
+  if (now - lastWrite < MIN_GAP && held && held.at <= at) {
+    held = { pos: [Number(pos[0].toFixed(5)), Number(pos[1].toFixed(5))], accuracy: okNum(accuracy) ? Math.round(accuracy) : null, at, src: owntracks ? "app" : "page" };
+    return owntracks ? Response.json([]) : Response.json({ ok: true });
   }
-  const where = { pos: [Number(pos[0].toFixed(5)), Number(pos[1].toFixed(5))], accuracy: okNum(accuracy) ? Math.round(accuracy) : null, at, src: owntracks ? "app" : "page" };
+  if (held && held.at > at) return owntracks ? Response.json([]) : Response.json({ ok: true });
+  const where: Where = { pos: [Number(pos[0].toFixed(5)), Number(pos[1].toFixed(5))], accuracy: okNum(accuracy) ? Math.round(accuracy) : null, at, src: owntracks ? "app" : "page" };
+  held = where;
+  lastWrite = now;
   try {
-    await put(PATH, JSON.stringify(where), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+    await cache().set(KEY, where, { ttl: TTL, name: "trip-where" });
     return owntracks ? Response.json([]) : Response.json({ ok: true });
   } catch {
     return Response.json({ error: "Could not save the location." }, { status: 502 });
