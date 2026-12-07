@@ -74,6 +74,9 @@ export async function POST(req: Request) {
   // A fix older than the one we hold (OwnTracks resends queued points after a dead zone) must not move them backwards.
   const at = owntracks && okNum(b.tst) ? Math.min(Date.now(), b.tst * 1000) : Date.now();
   const now = Date.now();
+  // After a dead zone or an outage, OwnTracks replays its whole queue oldest first. Points older
+  // than 15 minutes would drag the family view back in time: accept and drop them.
+  if (now - at > 15 * 60000) return owntracks ? Response.json([]) : Response.json({ ok: true });
   // Throttle: OwnTracks in Move mode reports every few seconds.
   if (now - lastWrite < MIN_GAP && held && held.at <= at) {
     held = { pos: [Number(pos[0].toFixed(5)), Number(pos[1].toFixed(5))], accuracy: okNum(accuracy) ? Math.round(accuracy) : null, at, src: owntracks ? "app" : "page" };
